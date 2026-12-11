@@ -1,8 +1,11 @@
 import { MechanicSelect } from '../components';
 
-export default function AddRelayPage({ t, newRelay, setNewRelay, stations, mexaniklar, handleAddRelay, confirmDiscard, setIsDirty, setActiveNav }) {
+import RelayNameInput from '../txk/RelayNameInput.jsx';
+import { resolveType } from '../txk/relayTypes.js';
+
+export default function AddRelayPage({ relayTypes, relayTypeIndex, relayTypeCounts, t, newRelay, setNewRelay, stations, mexaniklar, handleAddRelay, confirmDiscard, setIsDirty, setActiveNav }) {
   return (
-    <div className="glass rounded-2xl p-6 animate-slide-up max-w-3xl" onInput={() => setIsDirty(true)}>
+    <div className="glass rounded-2xl p-6 animate-slide-up max-w-3xl" onChange={() => setIsDirty(true)}>
       <h2 className="text-lg font-bold text-white">{t('addRelay.title')}</h2>
       <p className="text-sm text-white/40 mb-5">{t('addRelay.subtitle')}</p>
       <div className="grid gap-4 md:grid-cols-2">
@@ -15,9 +18,21 @@ export default function AddRelayPage({ t, newRelay, setNewRelay, stations, mexan
         </div>
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-white/60">{t('field.relayName')}</label>
-          <input value={newRelay.name} onChange={(e) => setNewRelay({ ...newRelay, name: e.target.value })}
+          <RelayNameInput t={t} value={newRelay.name} onChange={(v) => setNewRelay({ ...newRelay, name: v })}
+            types={relayTypes} typeIndex={relayTypeIndex} counts={relayTypeCounts}
             className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition focus:border-amber-500/50" />
         </div>
+{(relayTypeIndex?.byType.get(resolveType(newRelay.name, relayTypeIndex).type)?.period_mode === 'location' || newRelay.joylashuv) && (
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-white/60">{t('types.joylashuv')} *</label>
+            <select value={newRelay.joylashuv || ''} onChange={(e) => setNewRelay({ ...newRelay, joylashuv: e.target.value })}
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition focus:border-amber-500/50">
+              <option value="" className="bg-neutral-900">{t('common.notSelected')}</option>
+              <option value="stansiya" className="bg-neutral-900">{t('types.loc.stansiya')}</option>
+              <option value="peregon" className="bg-neutral-900">{t('types.loc.peregon')}</option>
+            </select>
+          </div>
+        )}
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-white/60">{t('field.factoryNum')}</label>
           <input value={newRelay.num} onChange={(e) => setNewRelay({ ...newRelay, num: e.target.value })}
@@ -45,7 +60,7 @@ export default function AddRelayPage({ t, newRelay, setNewRelay, stations, mexan
       </div>
       <div className="mt-5 flex gap-3">
         <button onClick={handleAddRelay}
-          className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 text-sm font-bold text-slate-950 transition-all hover:shadow-lg hover:shadow-amber-500/25 active:scale-[0.98]">
+          className="rounded-xl login-cta brand-grad px-6 py-3 text-sm font-bold text-white transition-all hover:shadow-lg hover:shadow-indigo-500/30 active:scale-[0.98]">
           {t('addRelay.submit')}
         </button>
         <button onClick={() => { if (!confirmDiscard()) return; setIsDirty(false); setActiveNav('relays'); }}

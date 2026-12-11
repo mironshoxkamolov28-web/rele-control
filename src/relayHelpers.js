@@ -19,8 +19,11 @@ export async function fetchAllRows(supabase, table, columns = '*', pageSize = 10
   return { data: allRows, error: null };
 }
 
+/** QR kod ochadigan doimiy sayt (telefonda/apk/exe da ochilgan manzil emas — u QR uchun yaroqsiz). */
+export const PUBLIC_SITE_URL = 'https://relenazorat.vercel.app';
+
 export function getPublicUrl() {
-  try { return localStorage.getItem('rc_public_url') || window.location.origin; } catch { return window.location.origin; }
+  try { return localStorage.getItem('rc_public_url') || PUBLIC_SITE_URL; } catch { return PUBLIC_SITE_URL; }
 }
 
 export function qrUrl(relay) {
@@ -161,6 +164,9 @@ export const navItems = [
   { id: 'dashboard', labelKey: 'nav.dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
   { id: 'relays', labelKey: 'nav.relays', icon: 'M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z',
     children: [{ id: 'add-relay', labelKey: 'nav.addRelay' }, { id: 'monthly-plan', labelKey: 'nav.monthlyPlan' }] },
+  { id: 'relay-types', labelKey: 'nav.relayTypes', icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253', adminOnly: true },
+  { id: 'stats', labelKey: 'nav.stats', icon: 'M3 3v18h18M7 15l4-4 3 3 5-6', adminOnly: true },
+  { id: 'plan-grafik', labelKey: 'nav.planGrafik', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4', adminOnly: true },
   { id: 'stations', labelKey: 'nav.stations', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4', adminOnly: true,
     children: [{ id: 'add-station', labelKey: 'nav.addStation' }] },
   { id: 'uchastkalar', labelKey: 'nav.uchastkalar', icon: 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7', adminOnly: true,

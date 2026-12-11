@@ -4,7 +4,7 @@ import { LANGS, createTranslator } from '../i18n.js';
 export function useUIState() {
   // ── Theme ──────────────────────────────────────────────────────────────────
   const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem('rc_theme') || 'dark'; } catch { return 'dark'; }
+    try { return localStorage.getItem('rc_theme') || 'light'; } catch { return 'light'; }
   });
 
   // ── Language ───────────────────────────────────────────────────────────────

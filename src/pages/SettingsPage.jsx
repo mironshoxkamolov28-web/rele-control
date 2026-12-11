@@ -1,3 +1,5 @@
+import ObserversCard from '../txk/ObserversCard.jsx';
+
 export default function SettingsPage({ t, publicUrl, publicUrlInput, setPublicUrlInput, setPublicUrl }) {
   return (
     <div className="space-y-4 animate-fade-in max-w-2xl">
@@ -29,7 +31,7 @@ export default function SettingsPage({ t, publicUrl, publicUrlInput, setPublicUr
                 setPublicUrl(url);
                 setPublicUrlInput(url);
               }}
-              className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition-all hover:shadow-lg hover:shadow-amber-500/25 active:scale-[0.98]">
+              className="rounded-xl login-cta brand-grad px-5 py-2.5 text-sm font-bold text-white transition-all hover:shadow-lg hover:shadow-indigo-500/30 active:scale-[0.98]">
               {t('common.save')}
             </button>
             {publicUrl && (
@@ -56,6 +58,7 @@ export default function SettingsPage({ t, publicUrl, publicUrlInput, setPublicUr
           <p>• {t('settings.ipHintNext')} <span className="font-mono">http://192.168.x.x:5173</span></p>
         </div>
       </div>
+      <ObserversCard t={t} />
     </div>
   );
 }

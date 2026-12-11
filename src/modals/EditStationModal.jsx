@@ -3,7 +3,7 @@ import { Modal } from '../components';
 export default function EditStationModal({ t, editingStation, setEditingStation, uchastkalar, handleUpdateStation, stationFormError, setStationFormError, confirmDiscard, setIsDirty }) {
   return (
     <Modal isOpen={!!editingStation} onClose={() => { if (confirmDiscard()) { setIsDirty(false); setEditingStation(null); } }}>
-      <div className="glass rounded-2xl p-6" onInput={() => setIsDirty(true)}>
+      <div className="glass rounded-2xl p-6" onChange={() => setIsDirty(true)}>
         <h2 className="text-lg font-bold text-white mb-1">{t('editStation.title')}</h2>
         <p className="text-sm text-white/40 mb-5">{editingStation?.name}</p>
         <div className="space-y-4">
@@ -14,13 +14,13 @@ export default function EditStationModal({ t, editingStation, setEditingStation,
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-white/60">{t('field.username')}</label>
-            <input value={editingStation?.username || ''} onChange={(e) => setEditingStation({ ...editingStation, username: e.target.value })}
+            <input autoComplete="off" name="rc-new-login" value={editingStation?.username || ''} onChange={(e) => setEditingStation({ ...editingStation, username: e.target.value })}
               className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition focus:border-amber-500/50" />
             <p className="text-[10px] text-white/30">{t('editStation.usernameHint')}</p>
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-white/60">{t('editStation.passwordLabel')}</label>
-            <input type="password" value={editingStation?.password || ''} onChange={(e) => setEditingStation({ ...editingStation, password: e.target.value })}
+            <input type="password" autoComplete="new-password" value={editingStation?.password || ''} onChange={(e) => setEditingStation({ ...editingStation, password: e.target.value })}
               placeholder={t('editStation.passwordPlaceholder')}
               className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition focus:border-amber-500/50" />
             <p className="text-[10px] text-white/30">{t('editStation.passwordHint')}</p>
@@ -39,7 +39,7 @@ export default function EditStationModal({ t, editingStation, setEditingStation,
         )}
         <div className="mt-5 flex gap-3">
           <button onClick={handleUpdateStation}
-            className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition-all hover:shadow-lg hover:shadow-amber-500/25 active:scale-[0.98]">
+            className="rounded-xl login-cta brand-grad px-5 py-2.5 text-sm font-bold text-white transition-all hover:shadow-lg hover:shadow-indigo-500/30 active:scale-[0.98]">
             {t('common.save')}
           </button>
           <button onClick={() => { if (!confirmDiscard()) return; setIsDirty(false); setStationFormError(''); setEditingStation(null); }}

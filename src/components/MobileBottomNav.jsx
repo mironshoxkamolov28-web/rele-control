@@ -4,7 +4,7 @@ const BOTTOM_NAV_ITEMS_ADMIN = [
   { id: 'dashboard', labelKey: 'nav.dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
   { id: 'relays', labelKey: 'nav.relays', icon: 'M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z' },
   { id: 'stations', labelKey: 'nav.stations', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
-  { id: 'monthly-plan', labelKey: 'nav.monthlyPlan', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+  { id: 'plan-grafik', labelKey: 'nav.planGrafik', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
   { id: '__more__', labelKey: 'nav.more', icon: 'M4 6h16M4 12h16M4 18h16' },
 ];
 
@@ -31,7 +31,7 @@ export default function MobileBottomNav({ t, auth, activeNav, setActiveNav, setS
   };
 
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass border-t border-white/10"
+    <nav className="app-bottom-nav lg:hidden fixed bottom-0 left-0 right-0 z-30 glass border-t border-white/10"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
       <div className="flex items-stretch justify-around">
         {items.map((item) => {
@@ -48,7 +48,7 @@ export default function MobileBottomNav({ t, auth, activeNav, setActiveNav, setS
               style={{ minHeight: '56px' }}
             >
               {isActive && (
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500" />
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full brand-grad" />
               )}
               <svg
                 className={`w-5 h-5 transition-transform duration-200 ${isActive ? 'scale-110' : ''}`}

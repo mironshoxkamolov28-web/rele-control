@@ -41,7 +41,12 @@ export default function PublicRelayPage({ relay, lang, cycleLang, t, getStationN
             {relay.stativ && <div className="flex justify-between"><span className="text-white/40">{t('table.stativ')}</span><span className="text-white font-medium">{relay.stativ}</span></div>}
             {relay.lastCheck && <div className="flex justify-between"><span className="text-white/40">{t('field.lastCheck')}</span><span className="text-white font-medium">{relay.lastCheck}</span></div>}
             <div className="flex justify-between"><span className="text-white/40">{t('public.check')}</span><span className="text-white font-medium">{relay.nextCheck}</span></div>
-            {relay.note && <div className="flex justify-between"><span className="text-white/40">{t('public.checkedBy')}</span><span className="text-white/50 text-xs italic">{relay.note}</span></div>}
+            {relay.note && (
+              <div className="mt-1 rounded-lg border border-indigo-500/20 bg-indigo-500/10 px-3 py-2.5">
+                <p className="text-xs font-semibold text-indigo-400">👤 {t('public.checkedBy')}</p>
+                <p className="mt-0.5 text-base font-bold text-white break-words">{relay.note}</p>
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -22,6 +22,7 @@ export const toRelay = (row) => ({
   lastCheck: row.last_check || '',
   nextCheck: row.next_check || '',
   note: row.note || '',
+  joylashuv: row.joylashuv || '',
 });
 
 export const fromRelay = (relay) => ({
@@ -34,4 +35,5 @@ export const fromRelay = (relay) => ({
   last_check: relay.lastCheck || null,
   next_check: relay.nextCheck || null,
   note: relay.note || null,
+  joylashuv: relay.joylashuv || null,
 });

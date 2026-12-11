@@ -54,7 +54,7 @@ export default function ImportModal({ t, importModalOpen, setImportModalOpen, im
         <div className="mt-5 flex gap-3">
           <button onClick={handleConfirmImport}
             disabled={importValidRows.length === 0}
-            className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition-all hover:shadow-lg hover:shadow-amber-500/25 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed">
+            className="rounded-xl login-cta brand-grad px-5 py-2.5 text-sm font-bold text-white transition-all hover:shadow-lg hover:shadow-indigo-500/30 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed">
             {t('bulkImport.confirmButton')}
           </button>
           <button onClick={() => { setImportModalOpen(false); setImportPreview(null); }}

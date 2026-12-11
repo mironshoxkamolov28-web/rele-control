@@ -109,6 +109,8 @@ async function syncRelayOp(item, tempIdMap) {
       p_note: data.note || null,
       p_object: data.object || null,
       p_manzil: data.manzil || null,
+      // eski navbat yozuvlarida joylashuv bo'lmasa — o'zgartirilmaydi (null)
+      p_joylashuv: data.joylashuv === undefined ? null : (data.joylashuv || ''),
     });
     if (error) { console.warn('[sync] relay update error:', error); return false; }
     return true;
@@ -204,7 +206,7 @@ async function syncMexanikOp(item, _tempIdMap) {
 
   if (op === 'insert') {
     const { error } = await supabase.from('mexaniklar').insert({
-      id: data.id, name: data.name, username: data.username || null,
+      id: data.id, name: data.name, username: data.username || null, lavozim: data.lavozim || null, on_leave: !!data.on_leave, sex: data.sex || null,
     });
     if (error) { console.warn('[sync] mexanik insert error:', error); return false; }
     if (data._password) {
@@ -216,7 +218,7 @@ async function syncMexanikOp(item, _tempIdMap) {
 
   if (op === 'update') {
     const { error } = await supabase.from('mexaniklar')
-      .update({ name: data.name, username: data.username || null })
+      .update({ name: data.name, username: data.username || null, lavozim: data.lavozim || null, on_leave: !!data.on_leave, sex: data.sex || null })
       .eq('id', data.id);
     if (error) { console.warn('[sync] mexanik update error:', error); return false; }
     if (data._password) {

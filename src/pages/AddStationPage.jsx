@@ -1,6 +1,6 @@
 export default function AddStationPage({ t, newStation, setNewStation, uchastkalar, handleAddStation, stationFormError, confirmDiscard, setIsDirty, setStationFormError, setActiveNav }) {
   return (
-    <div className="glass rounded-2xl p-6 animate-slide-up max-w-2xl" onInput={() => setIsDirty(true)}>
+    <div className="glass rounded-2xl p-6 animate-slide-up max-w-2xl" onChange={() => setIsDirty(true)}>
       <h2 className="text-lg font-bold text-white">{t('addStation.title')}</h2>
       <p className="text-sm text-white/40 mb-5">{t('addStation.subtitle')}</p>
       <div className="grid gap-4 md:grid-cols-3">
@@ -11,12 +11,12 @@ export default function AddStationPage({ t, newStation, setNewStation, uchastkal
         </div>
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-white/60">{t('field.username')}</label>
-          <input value={newStation.username} onChange={(e) => setNewStation({ ...newStation, username: e.target.value })}
+          <input autoComplete="off" name="rc-new-login" value={newStation.username} onChange={(e) => setNewStation({ ...newStation, username: e.target.value })}
             className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-500/50" />
         </div>
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-white/60">{t('field.password')}</label>
-          <input type="password" value={newStation.password} onChange={(e) => setNewStation({ ...newStation, password: e.target.value })}
+          <input type="password" autoComplete="new-password" value={newStation.password} onChange={(e) => setNewStation({ ...newStation, password: e.target.value })}
             className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-500/50" />
         </div>
         <div className="space-y-1.5">

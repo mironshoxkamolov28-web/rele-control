@@ -15,13 +15,10 @@ export default function DashboardPage({ t, stats, stationRelays, visibleStations
 
   return (
     <div className="space-y-4 animate-fade-in">
-      <div>
-        <h2 className="text-xl font-black text-white">{t('nav.dashboard')}</h2>
-        <p className="text-xs text-white/40 mt-0.5 hidden sm:block">{t('dashboard.subtitle')}</p>
-      </div>
+      <DashboardHeader t={t} />
 
       {stats.expired > 0 && (
-        <div className="flex items-center gap-3 rounded-2xl bg-red-500/10 border border-red-500/30 p-3 sm:p-5 animate-fade-in">
+        <div className="flex items-center gap-3 rounded-2xl bg-red-500/10 border border-red-500/20 px-3 py-2.5 sm:px-4 animate-fade-in">
           <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-red-500/20 text-base">⚠️</span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-red-400">{t('dashboard.alertExpiredCount', stats.expired)}</p>
@@ -38,13 +35,13 @@ export default function DashboardPage({ t, stats, stationRelays, visibleStations
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <StatCard label={t('stat.total')} value={stats.total} gradient="bg-gradient-to-br from-white/10 to-white/5" icon="⚡" delay={0}
+        <StatCard label={t('stat.total')} value={stats.total} gradient="glass" icon="⚡" delay={0}
           onClick={() => { setActiveNav('relays'); setFilterStatus('all'); }} />
-        <StatCard label={t('stat.expired')} value={stats.expired} gradient="bg-gradient-to-br from-red-500/20 to-red-500/5" icon="🔴" delay={100}
+        <StatCard label={t('stat.expired')} value={stats.expired} gradient="glass" icon="🔴" delay={100}
           onClick={() => { setActiveNav('relays'); setFilterStatus('red'); }} />
-        <StatCard label={t('stat.warning')} value={stats.warning} gradient="bg-gradient-to-br from-yellow-500/20 to-yellow-500/5" icon="🟡" delay={200}
+        <StatCard label={t('stat.warning')} value={stats.warning} gradient="glass" icon="🟡" delay={200}
           onClick={() => { setActiveNav('relays'); setFilterStatus('yellow'); }} />
-        <StatCard label={t('stat.active')} value={stats.active} gradient="bg-gradient-to-br from-emerald-500/20 to-emerald-500/5" icon="🟢" delay={300}
+        <StatCard label={t('stat.active')} value={stats.active} gradient="glass" icon="🟢" delay={300}
           onClick={() => { setActiveNav('relays'); setFilterStatus('green'); }} />
       </div>
 
@@ -65,7 +62,7 @@ export default function DashboardPage({ t, stats, stationRelays, visibleStations
                 </div>
                 <div className="text-right flex-shrink-0">
                   <span className="text-sm font-bold text-white">{ss.count}</span>
-                  {ss.expired > 0 && <span className="ml-1.5 text-xs text-red-400">({ss.expired}⚠)</span>}
+                  {ss.expired > 0 && !/kip|zamena/i.test(s.name) && <span className="ml-1.5 text-xs text-red-400">({ss.expired}⚠)</span>}
                 </div>
               </button>
             );
@@ -88,6 +85,25 @@ export default function DashboardPage({ t, stats, stationRelays, visibleStations
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+const UZ_MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+const RU_MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+
+/** Oddiy sarlavha: sana va kun vaqtiga qarab salom (statistika takrorlanmaydi). */
+function DashboardHeader({ t }) {
+  const d = new Date();
+  const h = d.getHours();
+  const greet = h < 5 ? t('dash.hello.night') : h < 12 ? t('dash.hello.morning') : h < 18 ? t('dash.hello.day') : t('dash.hello.evening');
+  let lang = 'uz';
+  try { lang = localStorage.getItem('rc_lang') || 'uz'; } catch {}
+  const date = lang === 'ru' ? `${d.getDate()} ${RU_MONTHS[d.getMonth()]} ${d.getFullYear()}` : `${d.getDate()}-${UZ_MONTHS[d.getMonth()]}, ${d.getFullYear()}`;
+  return (
+    <div>
+      <p className="text-sm font-medium text-white/50">{date}</p>
+      <h2 className="mt-0.5 text-2xl sm:text-[28px] font-black text-white">{greet}</h2>
     </div>
   );
 }

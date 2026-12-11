@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { fetchMexaniklar } from '../txk/mexaniklarFetch.js';
 import { supabase, toRelay } from '../supabase.js';
 import { getRelayStatusFromDate, fetchAllRows } from '../relayHelpers.js';
 import {
@@ -57,14 +58,14 @@ export function useAppData() {
     }
 
     // Faqat kerakli ustunlar — tarmoq yukini kamaytiradi
-    const RELAY_COLS = 'id,station_id,name,num,stativ,last_check,next_check,note,object,manzil';
+    const RELAY_COLS = 'id,station_id,name,num,stativ,last_check,next_check,note,object,manzil,joylashuv';
 
     // 1-qadam: kichik jadvallar + birinchi 500 relay parallel yuklanadi
     Promise.all([
       supabase.from('stations').select('id,name,username,uchastka_id'),
       supabase.from('relays').select(RELAY_COLS).range(0, 499),
       supabase.from('uchastkalar').select('*'),
-      supabase.from('mexaniklar').select('id,name,username'),
+      fetchMexaniklar(),
     ]).then(([{ data: stationsData }, { data: firstRelays }, { data: uchastkalarData }, { data: mexaniklarData }]) => {
       if (stationsData) {
         setStations(stationsData);

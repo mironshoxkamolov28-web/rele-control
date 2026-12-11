@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { statusConfig, qrUrl } from '../relayHelpers.js';
 import { ConfirmModal } from '../components';
@@ -11,7 +11,7 @@ export default function RelaysPage({
   relayPage, setRelayPage, relayPageCount, relayPageSize, setRelayPageSize,
   importFileInputRef, handleRelayImportFile,
   exportToPDF, exportRelaysToCSV, exportRelaysToExcel, downloadRelayImportTemplate, downloadRelayImportTemplateXLSX,
-  setSelectedRelay, setIsDirty, printQRCode, handleDeleteRelay,
+  setSelectedRelay, setIsDirty, printQRCode, handleDeleteRelay, statusCounts,
 }) {
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [deleteConfirmRelay, setDeleteConfirmRelay] = useState(null);
@@ -25,42 +25,31 @@ export default function RelaysPage({
         </div>
 
         {/* Desktop actions */}
-        <div className="hidden sm:flex items-center gap-2 flex-wrap">
-          <button onClick={exportRelaysToExcel}
-            className="rounded-xl bg-blue-500/10 border border-blue-500/20 px-4 py-2 text-xs font-semibold text-blue-400 transition hover:bg-blue-500/20">
-            Excel Eksport
-          </button>
-          <button onClick={exportToPDF}
-            className="rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-2 text-xs font-semibold text-red-400 transition hover:bg-red-500/20">
-            {t('common.pdfExport')}
-          </button>
-          <button onClick={exportRelaysToCSV}
-            className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-4 py-2 text-xs font-semibold text-emerald-400 transition hover:bg-emerald-500/20">
-            {t('bulkImport.csvExport')}
-          </button>
+        <div className="hidden sm:flex items-center gap-2">
+          <MenuButton primary label={t('common.export')} d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
+            items={[
+              { label: 'Excel (.xlsx)', onClick: exportRelaysToExcel },
+              { label: 'PDF', onClick: exportToPDF },
+              { label: 'CSV', onClick: exportRelaysToCSV },
+            ]} />
           {auth?.id === 'admin' && (
-            <>
-              <button onClick={downloadRelayImportTemplate}
-                className="rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white/70 transition hover:bg-white/20 hover:text-white">
-                {t('bulkImport.template')} (CSV)
-              </button>
-              <button onClick={downloadRelayImportTemplateXLSX}
-                className="rounded-xl bg-teal-500/10 border border-teal-500/20 px-4 py-2 text-xs font-semibold text-teal-400 transition hover:bg-teal-500/20">
-                {t('bulkImport.template')} (XLSX)
-              </button>
-              <button onClick={() => importFileInputRef.current?.click()}
-                className="rounded-xl bg-amber-500/10 border border-amber-500/20 px-4 py-2 text-xs font-semibold text-amber-400 transition hover:bg-amber-500/20">
-                {t('bulkImport.importButton')}
-              </button>
-              <input ref={importFileInputRef} type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = '';
-                  if (file) handleRelayImportFile(file);
-                }} />
-            </>
+            <MenuButton label={t('bulkImport.importButton')} d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"
+              items={[
+                { label: `${t('bulkImport.importButton')} (Excel / CSV)…`, onClick: () => importFileInputRef.current?.click() },
+                { divider: true },
+                { label: `${t('bulkImport.template')} (XLSX)`, onClick: downloadRelayImportTemplateXLSX },
+                { label: `${t('bulkImport.template')} (CSV)`, onClick: downloadRelayImportTemplate },
+              ]} />
           )}
         </div>
+        {auth?.id === 'admin' && (
+          <input ref={importFileInputRef} type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) handleRelayImportFile(file);
+            }} />
+        )}
 
         {/* Mobile actions toggle */}
         <div className="sm:hidden relative">
@@ -120,12 +109,6 @@ export default function RelaysPage({
                     </svg>
                     {t('bulkImport.importButton')}
                   </button>
-                  <input ref={importFileInputRef} type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = '';
-                      if (file) handleRelayImportFile(file);
-                    }} />
                 </>
               )}
             </div>
@@ -133,26 +116,41 @@ export default function RelaysPage({
         </div>
       </div>
 
+      {statusCounts && (
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          {[['all', t('relays.tileAll'), statusCounts.all, 'bg-indigo-500', 'text-white', t('relays.tileAllSub')],
+            ['red', t('status.red'), statusCounts.red, 'bg-red-500', 'text-red-500', t('relays.tileRedSub')],
+            ['yellow', t('relays.tileYellow'), statusCounts.yellow, 'bg-amber-500', 'text-amber-500', t('relays.tileYellowSub')]].map(([k, label, n, dot, tone, sub]) => (
+            <button key={k} onClick={() => setFilterStatus(filterStatus === k && k !== 'all' ? 'all' : k)}
+              className={`glass rounded-2xl border-2 p-3 text-left transition hover:-translate-y-0.5 sm:p-4 ${filterStatus === k ? 'border-indigo-500 shadow-[0_0_0_4px_rgba(99,102,241,0.15)]' : 'border-transparent'}`}>
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white/50 sm:text-xs"><span className={`h-2 w-2 rounded-full ${dot}`} />{label}</span>
+              <span className={`mt-1 block text-2xl font-black sm:text-3xl ${tone}`}>{n.toLocaleString('ru-RU')}</span>
+              <span className="hidden text-xs text-white/40 sm:block">{sub}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="glass rounded-2xl p-3 sm:p-4">
         <div className="flex flex-col gap-2 sm:gap-3">
           <div className="relative w-full">
             <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/30" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-            <input type="text" value={searchQuery} placeholder={t('relays.searchPlaceholder')} className="w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-4 py-2.5 text-sm text-white outline-none transition focus:border-amber-500/50 focus:bg-white/10"
+            <input type="text" value={searchQuery} placeholder={t('relays.searchPlaceholder')} className="w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-4 py-2.5 text-sm text-white outline-none transition focus:border-indigo-500/60 focus:bg-white/10"
               onChange={(e) => setSearchQuery(e.target.value)} />
           </div>
           <div className="flex gap-2 w-full">
             <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}
-              className="flex-1 min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none transition focus:border-amber-500/50">
-              <option value="all" className="bg-neutral-900 text-white">{t('filter.allStatus')}</option>
-              <option value="red" className="bg-neutral-900 text-white">{t('status.red')}</option>
-              <option value="yellow" className="bg-neutral-900 text-white">{t('status.yellow')}</option>
-              <option value="green" className="bg-neutral-900 text-white">{t('status.green')}</option>
+              className="flex-1 min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none transition focus:border-indigo-500/60">
+              <option value="all">{t('filter.allStatus')}</option>
+              <option value="red">🔴 {t('status.red')}</option>
+              <option value="yellow">🟡 {t('status.yellow')}</option>
+              <option value="green">🟢 {t('status.green')}</option>
             </select>
             {auth?.id === 'admin' && (
               <select value={adminFilterStation} onChange={(e) => setAdminFilterStation(e.target.value)}
-                className="flex-1 min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none transition focus:border-amber-500/50">
-                <option value="all" className="bg-neutral-900 text-white">{t('filter.allStations')}</option>
-                {stations.filter((s) => s.id !== 'admin').map((s) => <option key={s.id} value={s.id} className="bg-neutral-900 text-white">{s.name}</option>)}
+                className="flex-1 min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none transition focus:border-indigo-500/60">
+                <option value="all">{t('filter.allStations')}</option>
+                {stations.filter((s) => s.id !== 'admin').map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             )}
           </div>
@@ -164,7 +162,7 @@ export default function RelaysPage({
           <p className="text-sm text-white/70 text-center sm:text-left">{t('bulkEdit.selectedCount', selectedRelayIds.length)}</p>
           <div className="flex items-center gap-2">
             <button onClick={() => setBulkEditOpen(true)}
-              className="flex-1 sm:flex-none rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 sm:py-2 text-xs font-bold text-slate-950 transition-all hover:shadow-lg hover:shadow-amber-500/25">
+              className="flex-1 sm:flex-none rounded-xl login-cta brand-grad px-4 py-2.5 sm:py-2 text-xs font-bold text-white transition-all hover:shadow-lg hover:shadow-indigo-500/30">
               {t('bulkEdit.editButton')}
             </button>
             <button onClick={() => setSelectedRelayIds([])}
@@ -178,7 +176,7 @@ export default function RelaysPage({
       <div className="hidden md:block glass rounded-2xl overflow-hidden animate-slide-up">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-white/10 text-left text-xs font-medium text-white/40 uppercase tracking-wider">
+            <tr className="border-b border-white/10 bg-white/[0.03] text-left text-[11px] font-bold uppercase tracking-wider text-white/50">
               {auth?.id === 'admin' && (
                 <th className="px-4 py-3 font-medium w-8">
                   <input type="checkbox"
@@ -205,7 +203,7 @@ export default function RelaysPage({
             {pagedRelays.map((relay) => {
               const sc = statusConfig[relay.status];
               return (
-                <tr key={relay.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.04] transition">
+                <tr key={relay.id} className="border-b border-white/5 last:border-0 transition odd:bg-white/[0.015] hover:bg-indigo-500/[0.06]">
                   {auth?.id === 'admin' && (
                     <td className="px-4 py-3">
                       <input type="checkbox" checked={selectedRelayIds.includes(relay.id)}
@@ -216,35 +214,21 @@ export default function RelaysPage({
                     </td>
                   )}
                   <td className="px-4 py-3">
-                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${sc.lightBg} ${sc.text} ${sc.border} border`}>
-                      <span className={`h-1.5 w-1.5 rounded-full ${sc.dot} ${relay.status === 'red' ? 'animate-pulse-soft' : ''}`} />
-                      {t(`status.${relay.status}`)}
-                    </span>
+                    <StatusPill t={t} relay={relay} sc={sc} />
                   </td>
                   <td className="px-4 py-3">
-                    <div className="font-semibold text-white" title={relay.note || undefined}>{relay.name}</div>
-                    <div className="text-xs font-mono text-white/30">№ {relay.num}</div>
+                    <div className="font-mono font-bold text-white" title={relay.note || undefined}>{relay.name}</div>
+                    <div className="text-xs font-mono text-white/40">№ {relay.num}</div>
                   </td>
                   <td className="px-4 py-3 text-white/60">{getStationName(relay.stationId)}</td>
                   <td className="px-4 py-3 text-white/60">{relay.stativ || '—'}</td>
                   <td className="px-4 py-3 text-white/60">{relay.lastCheck || '—'}</td>
-                  <td className="px-4 py-3 text-white/60">{relay.nextCheck}</td>
+                  <td className={`px-4 py-3 ${relay.status === 'green' ? 'text-white/60' : 'font-bold text-white'}`}>{relay.nextCheck}</td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-2">
-                      <button onClick={() => { setIsDirty(false); setSelectedRelay({ ...relay }); }}
-                        className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white/70 transition hover:bg-white/20 hover:text-white">
-                        {t('common.edit')}
-                      </button>
-                      <button onClick={() => printQRCode(relay)}
-                        className="rounded-lg bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-400 transition hover:bg-amber-500/20">
-                        {t('common.qr')}
-                      </button>
-                      {auth?.id === 'admin' && (
-                        <button onClick={() => setDeleteConfirmRelay(relay)}
-                          className="rounded-lg bg-red-500/10 border border-red-500/20 px-3 py-1.5 text-xs font-medium text-red-400 transition hover:bg-red-500/20">
-                          {t('common.delete')}
-                        </button>
-                      )}
+                    <div className="flex items-center justify-end gap-1.5">
+                      <IconBtn title={t('common.qr')} onClick={() => printQRCode(relay)} d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z" />
+                      <IconBtn title={t('common.edit')} onClick={() => { setIsDirty(false); setSelectedRelay({ ...relay }); }} d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+                      {auth?.id === 'admin' && <IconBtn danger title={t('common.delete')} onClick={() => setDeleteConfirmRelay(relay)} d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />}
                     </div>
                   </td>
                 </tr>
@@ -268,9 +252,7 @@ export default function RelaysPage({
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <span className={`flex h-2.5 w-2.5 rounded-full ${sc.dot} ${relay.status === 'red' ? 'animate-pulse-soft' : ''}`} />
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${sc.lightBg} ${sc.text} ${sc.border} border`}>
-                      {t(`status.${relay.status}`)}
-                    </span>
+                    <StatusPill t={t} relay={relay} sc={sc} />
                   </div>
                   {auth?.id === 'admin' && (
                     <input type="checkbox" checked={selectedRelayIds.includes(relay.id)}
@@ -280,7 +262,7 @@ export default function RelaysPage({
                       className="rounded border-white/20 bg-white/5 h-4 w-4 touch-sm" />
                   )}
                 </div>
-                <h3 className="text-lg font-bold text-white mb-0.5">{relay.name}</h3>
+                <h3 className="font-mono text-lg font-bold text-white mb-0.5">{relay.name}</h3>
                 <p className="text-xs font-mono text-white/30 mb-2">№ {relay.num}</p>
                 <div className="text-xs text-white/40 mb-2">{getStationName(relay.stationId)}</div>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-white/50">
@@ -314,7 +296,7 @@ export default function RelaysPage({
                       {t('common.edit')}
                     </button>
                     <button onClick={() => printQRCode(relay)}
-                      className="rounded-lg bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 text-xs font-medium text-amber-400 transition hover:bg-amber-500/20 touch-sm">
+                      className="rounded-lg bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1.5 text-xs font-bold text-indigo-400 transition hover:bg-indigo-500/20 touch-sm">
                       QR
                     </button>
                     {auth?.id === 'admin' && (
@@ -351,8 +333,8 @@ export default function RelaysPage({
               {Math.min(relayPage * relayPageSize, visibleRelays.length)} / {visibleRelays.length}
             </span>
             <select value={relayPageSize} onChange={(e) => setRelayPageSize(Number(e.target.value))}
-              className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-xs text-white outline-none transition focus:border-amber-500/50">
-              {[10, 20, 50, 100].map((n) => <option key={n} value={n} className="bg-neutral-900 text-white">{t('pagination.perPage', n)}</option>)}
+              className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-xs text-white outline-none transition focus:border-indigo-500/60">
+              {[10, 20, 50, 100].map((n) => <option key={n} value={n}>{t('pagination.perPage', n)}</option>)}
             </select>
           </div>
           <div className="flex items-center gap-2">
@@ -377,6 +359,65 @@ export default function RelaysPage({
         onCancel={() => setDeleteConfirmRelay(null)}
         t={t}
       />
+    </div>
+  );
+}
+
+/** Holat: rangli belgi + necha kun qolgani / o'tgani. */
+function StatusPill({ t, relay, sc }) {
+  const d = relay.nextCheck ? Math.ceil((new Date(relay.nextCheck) - new Date()) / 86400000) : null;
+  const label = d == null || Number.isNaN(d) ? t(`status.${relay.status}`)
+    : relay.status === 'red' ? t('relays.daysOver', -d) : relay.status === 'yellow' ? t('relays.daysLeft', d) : t('relays.statusOk');
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ${sc.lightBg} ${sc.text}`} title={t(`status.${relay.status}`)}>
+      <span className={`h-1.5 w-1.5 rounded-full ${sc.dot} ${relay.status === 'red' ? 'animate-pulse-soft' : ''}`} />
+      {label}
+    </span>
+  );
+}
+
+function IconBtn({ title, onClick, d, danger }) {
+  return (
+    <button onClick={onClick} title={title} aria-label={title}
+      className={`grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-white/5 transition ${danger ? 'text-red-400 hover:bg-red-500/10' : 'text-white/60 hover:border-indigo-500/40 hover:text-indigo-400'}`}>
+      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d={d} /></svg>
+    </button>
+  );
+}
+
+/** Bitta tugma + ochiladigan ro'yxat (Eksport / Import). */
+function MenuButton({ label, d, items, primary }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', close); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        className={primary
+          ? 'login-cta brand-grad flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white transition'
+          : 'flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-white/70 transition hover:border-indigo-500/40 hover:text-indigo-400'}>
+        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d={d} /></svg>
+        {label}
+        <svg className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
+      </button>
+      {open && (
+        <div className="glass absolute right-0 z-30 mt-2 min-w-[13rem] rounded-xl border border-white/10 p-1.5 shadow-xl animate-slide-down">
+          {items.map((it, i) => it.divider
+            ? <div key={i} className="my-1 h-px bg-white/10" />
+            : (
+              <button key={i} type="button" onClick={() => { setOpen(false); it.onClick(); }}
+                className="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-white/80 transition hover:bg-indigo-500/10 hover:text-indigo-400">
+                {it.label}
+              </button>
+            ))}
+        </div>
+      )}
     </div>
   );
 }

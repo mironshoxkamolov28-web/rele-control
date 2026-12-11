@@ -55,13 +55,13 @@ export default function StationDetailView({
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <StatCard label={t('stat.total')} value={viewStationStats.total} gradient={`bg-gradient-to-br from-white/10 to-white/5 ${statusFilter === 'all' ? 'ring-2 ring-white/30' : ''}`} icon="⚡" delay={0}
+        <StatCard label={t('stat.total')} value={viewStationStats.total} gradient={`glass ${statusFilter === 'all' ? 'ring-2 ring-white/30' : ''}`} icon="⚡" delay={0}
           onClick={() => handleSetStatusFilter('all')} />
-        <StatCard label={t('stat.expired')} value={viewStationStats.expired} gradient={`bg-gradient-to-br from-red-500/20 to-red-500/5 ${statusFilter === 'red' ? 'ring-2 ring-red-400/50' : ''}`} icon="🔴" delay={100}
+        <StatCard label={t('stat.expired')} value={viewStationStats.expired} gradient={`glass ${statusFilter === 'red' ? 'ring-2 ring-red-400/50' : ''}`} icon="🔴" delay={100}
           onClick={() => handleSetStatusFilter('red')} />
-        <StatCard label={t('stat.warning')} value={viewStationStats.warning} gradient={`bg-gradient-to-br from-yellow-500/20 to-yellow-500/5 ${statusFilter === 'yellow' ? 'ring-2 ring-yellow-400/50' : ''}`} icon="🟡" delay={200}
+        <StatCard label={t('stat.warning')} value={viewStationStats.warning} gradient={`glass ${statusFilter === 'yellow' ? 'ring-2 ring-yellow-400/50' : ''}`} icon="🟡" delay={200}
           onClick={() => handleSetStatusFilter('yellow')} />
-        <StatCard label={t('stat.active')} value={viewStationStats.active} gradient={`bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 ${statusFilter === 'green' ? 'ring-2 ring-emerald-400/50' : ''}`} icon="🟢" delay={300}
+        <StatCard label={t('stat.active')} value={viewStationStats.active} gradient={`glass ${statusFilter === 'green' ? 'ring-2 ring-emerald-400/50' : ''}`} icon="🟢" delay={300}
           onClick={() => handleSetStatusFilter('green')} />
       </div>
 

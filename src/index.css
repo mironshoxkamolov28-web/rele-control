@@ -199,3 +199,175 @@ body.scroll-locked {
 :root[data-theme="light"] .border-yellow-500\/30 { border-color: rgba(202, 138, 4, 0.4); }
 :root[data-theme="light"] .border-emerald-500\/20 { border-color: rgba(5, 150, 105, 0.3); }
 :root[data-theme="light"] .border-emerald-500\/30 { border-color: rgba(5, 150, 105, 0.4); }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   v2 DIZAYN — zamonaviy yorug' uslub + telefon uchun tuzatishlar
+   ════════════════════════════════════════════════════════════════════════════ */
+:root {
+  --brand: #4f46e5;
+  --brand-2: #2563eb;
+  --brand-soft: #eef0ff;
+  --brand-grad: linear-gradient(135deg, #4f46e5 0%, #2563eb 55%, #06b6d4 100%);
+  --page: #f4f6fb;
+  --card: #ffffff;
+  --line: #e6e9f2;
+  --ink: #0b1220;
+}
+
+/* Umumiy: brend gradienti (kirish, sarlavhalar, asosiy tugmalar) */
+.brand-grad { background: var(--brand-grad); }
+.brand-grad-text { background: var(--brand-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Telefon: og'ir effektlarsiz (sekinlashish va "ikki marta bosish" sabablari) */
+.animate-float { display: none !important; }
+@media (pointer: coarse), (max-width: 1023px) {
+  .glass, .glass-light { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .glass { background: rgba(15, 23, 42, 0.96); }
+}
+
+/* Chap menyu: telefon ekranining ko'rinadigan balandligiga mos, pastki qism doim ko'rinadi */
+.app-sidebar { height: 100vh; height: 100dvh; padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* ── Yorug' rejim ─────────────────────────────────────────────────────────── */
+:root[data-theme="light"] body,
+:root[data-theme="light"] .bg-slate-950 { background-color: var(--page); }
+:root[data-theme="light"] .bg-slate-900 { background-color: #ffffff; }
+:root[data-theme="light"] .text-white { color: var(--ink); }
+:root[data-theme="light"] .text-white\/95,
+:root[data-theme="light"] .text-white\/90,
+:root[data-theme="light"] .text-white\/85,
+:root[data-theme="light"] .text-white\/80 { color: #1f2937; }
+:root[data-theme="light"] .text-white\/70 { color: #374151; }
+:root[data-theme="light"] .text-white\/60 { color: #4b5563; }
+:root[data-theme="light"] .text-white\/50 { color: #5b6474; }
+:root[data-theme="light"] .text-white\/45,
+:root[data-theme="light"] .text-white\/40 { color: #6b7280; }
+:root[data-theme="light"] .text-white\/35,
+:root[data-theme="light"] .text-white\/30 { color: #8a93a3; }
+:root[data-theme="light"] .text-white\/25 { color: #a0a8b6; }
+:root[data-theme="light"] .bg-white\/5 { background-color: #f6f7fb; }
+:root[data-theme="light"] .bg-white\/10 { background-color: #eef0f6; }
+:root[data-theme="light"] .bg-white\/\[0\.02\],
+:root[data-theme="light"] .bg-white\/\[0\.03\] { background-color: #fafbfd; }
+:root[data-theme="light"] .border-white\/5 { border-color: var(--line); }
+:root[data-theme="light"] .border-white\/10 { border-color: #dde2ec; }
+
+/* Kartochkalar: toza oq, yumshoq soya, shaffoflik yo'q */
+:root[data-theme="light"] .glass {
+  background: var(--card) !important;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -14px rgba(30, 41, 99, 0.16);
+}
+:root[data-theme="light"] .glass-light { background: #ffffff; border: 1px solid var(--line); }
+
+/* Brend: amber urg'ulari yorug' rejimda indigo-ko'kka almashadi */
+:root[data-theme="light"] .text-amber-400,
+:root[data-theme="light"] .text-amber-300 { color: var(--brand); }
+:root[data-theme="light"] .text-amber-400\/80 { color: rgba(79, 70, 229, 0.85); }
+:root[data-theme="light"] .bg-amber-500\/10,
+:root[data-theme="light"] .bg-amber-500\/\[0\.04\],
+:root[data-theme="light"] .bg-amber-500\/\[0\.06\] { background-color: var(--brand-soft); }
+:root[data-theme="light"] .bg-amber-500\/15,
+:root[data-theme="light"] .bg-amber-500\/20 { background-color: #e2e5ff; }
+:root[data-theme="light"] .border-amber-500\/20,
+:root[data-theme="light"] .border-amber-500\/30,
+:root[data-theme="light"] .border-amber-500\/40,
+:root[data-theme="light"] .border-amber-500\/50,
+:root[data-theme="light"] .border-amber-500\/60 { border-color: #c7cbff; }
+:root[data-theme="light"] .focus\:border-amber-500\/50:focus,
+:root[data-theme="light"] .focus\:border-cyan-500\/50:focus { border-color: var(--brand); box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12); }
+:root[data-theme="light"] .from-amber-500, :root[data-theme="light"] .from-amber-400,
+:root[data-theme="light"] .from-cyan-500 {
+  --tw-gradient-from: #4f46e5 var(--tw-gradient-from-position);
+  --tw-gradient-stops: var(--tw-gradient-from), #2563eb, var(--tw-gradient-to);
+}
+:root[data-theme="light"] .to-orange-500, :root[data-theme="light"] .to-sky-500 { --tw-gradient-to: #06b6d4 var(--tw-gradient-to-position); }
+:root[data-theme="light"] .text-slate-950 { color: #ffffff; }
+:root[data-theme="light"] .shadow-amber-500\/20, :root[data-theme="light"] .shadow-amber-500\/25,
+:root[data-theme="light"] .hover\:shadow-amber-500\/25:hover { --tw-shadow-color: rgba(79, 70, 229, 0.3); }
+
+/* Holat ranglari oq fonda aniq o'qilsin */
+:root[data-theme="light"] .text-emerald-300, :root[data-theme="light"] .text-emerald-400 { color: #047857; }
+:root[data-theme="light"] .text-red-300, :root[data-theme="light"] .text-red-400 { color: #dc2626; }
+:root[data-theme="light"] .text-rose-300 { color: #e11d48; }
+:root[data-theme="light"] .text-orange-300, :root[data-theme="light"] .text-orange-400 { color: #c2410c; }
+:root[data-theme="light"] .text-violet-400 { color: #6d28d9; }
+:root[data-theme="light"] .text-sky-300, :root[data-theme="light"] .text-sky-400 { color: #0369a1; }
+:root[data-theme="light"] .text-yellow-400 { color: #a16207; }
+:root[data-theme="light"] .bg-violet-500\/15 { background-color: #f1ebfe; }
+:root[data-theme="light"] .bg-sky-500\/10, :root[data-theme="light"] .bg-sky-500\/15, :root[data-theme="light"] .bg-sky-500\/20 { background-color: #e5f2fb; }
+:root[data-theme="light"] .bg-emerald-500\/15 { background-color: #e3f6ee; }
+:root[data-theme="light"] .bg-red-500\/15 { background-color: #fdecec; }
+
+/* Mayda yozuvlar o'qiladigan bo'lsin */
+:root[data-theme="light"] .text-\[9px\] { font-size: 10.5px; }
+:root[data-theme="light"] .text-\[10px\] { font-size: 11.5px; }
+:root[data-theme="light"] .text-\[11px\] { font-size: 12px; }
+
+/* Chap menyu (yorug'): toza oq, faol band — yumshoq indigo */
+:root[data-theme="light"] .app-sidebar { background: #ffffff !important; box-shadow: 1px 0 0 var(--line); }
+
+/* Pastki navigatsiya (telefon): suzuvchi oq panel */
+:root[data-theme="light"] .app-bottom-nav { background: #ffffff !important; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px -12px rgba(15, 23, 42, 0.18); }
+
+/* Telefon: bosiladigan elementlar kattaroq, ro'yxatlar barmoqqa qulay */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; } /* iOS'da kattalashib ketmasligi uchun */
+}
+
+/* ── Kirish sahifasi ── */
+.login-shell { box-shadow: 0 30px 70px -30px rgba(30, 41, 99, 0.45); }
+.login-hero::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(600px 300px at 85% 0%, rgba(255,255,255,.25), transparent 60%),
+              radial-gradient(500px 420px at 0% 100%, rgba(124,58,237,.55), transparent 60%); }
+.login-form { border-radius: 0 !important; border: 0 !important; box-shadow: none !important; }
+.login-cta { box-shadow: 0 12px 26px -10px rgba(37, 99, 235, 0.7); }
+@keyframes circuitFlow { to { stroke-dashoffset: -40; } }
+@keyframes circuitPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+.login-circuit path { stroke: rgba(255,255,255,.6); stroke-width: 2; fill: none; stroke-dasharray: 6 8; animation: circuitFlow 1.6s linear infinite; }
+.login-circuit rect { fill: rgba(255,255,255,.14); stroke: rgba(255,255,255,.75); stroke-width: 1.5; }
+.login-circuit text { fill: #fff; font: 700 12px 'JetBrains Mono', ui-monospace, monospace; }
+.login-circuit .dot { fill: #fff; animation: circuitPulse 1.4s ease-in-out infinite; }
+:root[data-theme="light"] .login-hero .text-white, .login-hero .text-white { color: #ffffff; }
+:root[data-theme="light"] .login-hero .text-white\/80 { color: rgba(255,255,255,.82); }
+:root[data-theme="light"] .login-hero .text-white\/85 { color: rgba(255,255,255,.88); }
+:root[data-theme="light"] .login-cta, .login-cta { color: #fff; }
+
+/* ── Bosh sahifa: gradient blok ── */
+.dash-hero { box-shadow: 0 24px 50px -24px rgba(37, 99, 235, 0.55); }
+.dash-hero::before { content: ''; position: absolute; right: -70px; top: -90px; width: 300px; height: 300px; border-radius: 50%; background: rgba(255,255,255,.12); pointer-events: none; }
+.dash-hero .text-white, :root[data-theme="light"] .dash-hero .text-white { color: #fff; }
+:root[data-theme="light"] .dash-hero .text-white\/80 { color: rgba(255,255,255,.82); }
+:root[data-theme="light"] .dash-hero .text-white\/85 { color: rgba(255,255,255,.88); }
+
+/* ── Ishchi ilovasi (telefon) ── */
+.worker-hero { box-shadow: 0 20px 40px -20px rgba(37, 99, 235, 0.6); }
+.worker-hero::before { content: ''; position: absolute; right: -50px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.12); pointer-events: none; }
+.worker-hero .text-white, :root[data-theme="light"] .worker-hero .text-white { color: #fff; }
+:root[data-theme="light"] .worker-hero .text-white\/80 { color: rgba(255,255,255,.85); }
+.worker-tabbar { background: rgba(15, 23, 42, 0.97); border: 1px solid rgba(148,163,184,.15); box-shadow: 0 14px 34px -12px rgba(0,0,0,.6); }
+:root[data-theme="light"] .worker-tabbar { background: #ffffff; border-color: var(--line); box-shadow: 0 14px 34px -12px rgba(15, 23, 42, 0.35); }
+/* Telefonda ro'yxat elementlari va tugmalar katta */
+.worker-app button { touch-action: manipulation; }
+
+/* Gradientli bloklar (kirish, bosh sahifa, ishchi): blokning o'zi va ichidagi hamma yozuv oq */
+.login-hero, .dash-hero, .worker-hero,
+:root[data-theme="light"] .login-hero, :root[data-theme="light"] .dash-hero, :root[data-theme="light"] .worker-hero,
+:root[data-theme="light"] :is(.login-hero, .dash-hero, .worker-hero) .text-white { color: #ffffff; }
+
+/* ── Ochiladigan ro'yxatlar (select): brauzer oynasi mavzuga mos bo'lsin ──
+   Aks holda qorong'i rejimda oq fon ustida oq yozuv chiqib, tanlov ko'rinmaydi. */
+:root { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+select option, select optgroup { background-color: #0f172a; color: #e2e8f0; }
+select optgroup { color: #94a3b8; font-weight: 700; }
+select option:checked { background-color: #4338ca; color: #ffffff; }
+:root[data-theme="light"] select option,
+:root[data-theme="light"] select optgroup { background-color: #ffffff; color: #0f172a; }
+:root[data-theme="light"] select optgroup { color: #64748b; }
+:root[data-theme="light"] select option:checked { background-color: #e0e7ff; color: #312e81; }
+
+/* Ish rejasi matritsasi: yoritilgan ustunning pastki (yopishqoq) jami katagi — shaffof emas */
+.mx-colhi { background-color: #1e1b4b; }
+:root[data-theme="light"] .mx-colhi { background-color: #e0e7ff; }

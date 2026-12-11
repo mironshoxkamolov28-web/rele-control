@@ -1,4 +1,6 @@
 export default {
+  // Telefonda "hover" effektlari birinchi bosishni yutib yubormasligi uchun
+  future: { hoverOnlyWhenSupported: true },
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {

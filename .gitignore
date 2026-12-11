@@ -10,3 +10,7 @@ release/
 android/
 *.zip
 .claude/
+
+# eski .env zaxira nusxalari
+.env*.bak
+.vercel-ESKI-SAYT-ochirilgan/

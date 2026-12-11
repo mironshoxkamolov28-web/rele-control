@@ -1,6 +1,6 @@
 export default function AddUchastkaPage({ t, newUchastka, setNewUchastka, handleAddUchastka, uchastkaFormError, confirmDiscard, setIsDirty, setUchastkaFormError, setActiveNav }) {
   return (
-    <div className="glass rounded-2xl p-6 animate-slide-up max-w-md" onInput={() => setIsDirty(true)}>
+    <div className="glass rounded-2xl p-6 animate-slide-up max-w-md" onChange={() => setIsDirty(true)}>
       <h2 className="text-lg font-bold text-white">{t('addUchastka.title')}</h2>
       <p className="text-sm text-white/40 mb-5">{t('addUchastka.subtitle')}</p>
       <div className="space-y-1.5">

@@ -1,24 +1,17 @@
+/** Statistika kartochkasi: toza fon, katta raqam, rang faqat belgida — ko'zni charchatmaydi. */
 export function StatCard({ label, value, gradient, icon, delay, onClick }) {
   const isClickable = !!onClick;
   const Tag = isClickable ? 'button' : 'div';
   return (
     <Tag onClick={onClick}
-      className={`group relative overflow-hidden rounded-2xl ${gradient} p-3 sm:p-5 ring-1 ring-white/10 transition-all duration-200 hover:ring-white/20 hover:scale-[1.02] hover:shadow-2xl animate-slide-up w-full text-left ${isClickable ? 'cursor-pointer active:scale-[0.98]' : ''}`}
+      className={`relative rounded-2xl ${gradient} p-4 sm:p-5 transition-colors duration-150 hover:bg-white/5 animate-slide-up w-full text-left ${isClickable ? 'cursor-pointer active:scale-[0.99]' : ''}`}
       style={{ animationDelay: `${delay}ms` }}>
-      <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/5 blur-2xl group-hover:scale-150 transition-transform duration-700" />
-      <div className="relative">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-medium text-white/60 truncate pr-1">{label}</p>
-          <span className="text-sm sm:text-lg opacity-60 flex-shrink-0">{icon}</span>
-        </div>
-        <p className="mt-1 text-2xl sm:text-4xl font-black tracking-tight text-white animate-count-up">{value}</p>
-        <div className="mt-1.5 sm:mt-3 h-0.5 sm:h-1 w-full rounded-full bg-white/10 hidden sm:block">
-          <div className="h-full rounded-full bg-white/30 transition-all duration-1000" style={{ width: `${Math.min(100, (value / 10) * 100)}%` }} />
-        </div>
-        {isClickable && (
-          <p className="mt-1 sm:mt-2 text-[10px] text-white/30 group-hover:text-white/50 transition hidden sm:block">Ko'rish →</p>
-        )}
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[13px] font-semibold text-white/60 truncate">{label}</p>
+        <span className="text-base flex-shrink-0">{icon}</span>
       </div>
+      <p className="mt-2 text-[28px] sm:text-[34px] font-black leading-none tracking-tight text-white tabular-nums">{Number(value).toLocaleString('ru-RU')}</p>
+      {isClickable && <p className="mt-2 text-xs font-semibold text-amber-400 hidden sm:block">Ko'rish →</p>}
     </Tag>
   );
 }

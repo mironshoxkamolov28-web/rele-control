@@ -42,10 +42,13 @@ export default function MexaniklarPage({ t, mexaniklar, visibleMexaniklar, mexan
                             className="font-semibold text-white hover:text-amber-400 transition">
                             {m.name}
                           </button>
+                          {m.lavozim && <span className="ml-2 rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-400">{t(`txk.role.${m.lavozim}`)}</span>}
+                          {m.on_leave && <span className="ml-2 rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">🌴 {t('txk.onLeave')}</span>}
+                          {m.sex && <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/60">{t(`sex.${m.sex}`)}</span>}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-2">
-                            <button onClick={() => { setIsDirty(false); setEditingMexanik({ id: m.id, name: m.name, username: m.username || '', password: '' }); }}
+                            <button onClick={() => { setIsDirty(false); setEditingMexanik({ id: m.id, name: m.name, username: m.username || '', password: '', lavozim: m.lavozim || '', on_leave: !!m.on_leave, sex: m.sex || '' }); }}
                               className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white/70 transition hover:bg-white/20 hover:text-white">
                               {t('common.edit')}
                             </button>
@@ -72,9 +75,12 @@ export default function MexaniklarPage({ t, mexaniklar, visibleMexaniklar, mexan
                         className="text-sm font-bold text-white hover:text-amber-400 transition">
                         {m.name}
                       </button>
+                      {m.lavozim && <p className="text-[10px] font-semibold text-amber-400">{t(`txk.role.${m.lavozim}`)}</p>}
+                      {m.on_leave && <p className="text-[10px] font-semibold text-sky-300">🌴 {t('txk.onLeave')}</p>}
+                      {m.sex && <p className="text-[10px] font-semibold text-white/50">{t(`sex.${m.sex}`)}</p>}
                     </div>
                     <div className="flex items-center gap-2">
-                      <button onClick={() => { setIsDirty(false); setEditingMexanik({ id: m.id, name: m.name, username: m.username || '', password: '' }); }}
+                      <button onClick={() => { setIsDirty(false); setEditingMexanik({ id: m.id, name: m.name, username: m.username || '', password: '', lavozim: m.lavozim || '', on_leave: !!m.on_leave, sex: m.sex || '' }); }}
                         className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white/70 transition hover:bg-white/20 hover:text-white">
                         {t('common.edit')}
                       </button>

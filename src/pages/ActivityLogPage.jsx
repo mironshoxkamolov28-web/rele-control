@@ -32,16 +32,18 @@ export default function ActivityLogPage({ t, lang, activityLog, activityLogLoadi
                 }
               } catch {}
             }
+            // Tarjimasi yo'q yangi amal bo'lsa — texnik kalit emas, amal nomining o'zi chiqadi
+            const tr = (k, fb) => { const v = t(k); return v && v !== k ? v : String(fb || '').replace(/_/g, ' '); };
             return (
               <div key={entry.id} className="px-4 py-3">
                 <div className="flex items-center gap-3">
                   <span className={`flex-shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${actionColor}`}>
-                    {t(`activityLog.action.${entry.action}`)}
+                    {tr(`activityLog.action.${entry.action}`, entry.action)}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-white truncate">
                       <span className="font-semibold">{entry.actor_name}</span>
-                      {' — '}{t(`activityLog.entity.${entry.entity_type}`)}: {entry.entity_label}
+                      {' — '}{tr(`activityLog.entity.${entry.entity_type}`, entry.entity_type)}: {entry.entity_label}
                     </p>
                   </div>
                   <p className="text-xs text-white/40 flex-shrink-0">

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
 import * as XLSX from 'xlsx';
+import { fetchMexaniklar } from './txk/mexaniklarFetch.js';
 import { supabase, toRelay, fromRelay } from './supabase.js';
 import { LANGS, createTranslator, formatMonth } from './i18n.js';
 import {
@@ -49,6 +50,14 @@ import EditMexanikModal from './modals/EditMexanikModal.jsx';
 import QrPreviewModal from './modals/QrPreviewModal.jsx';
 import GlobalSearchModal from './modals/GlobalSearchModal.jsx';
 import { MexanikStatsPanel } from './components';
+// TXK (plan-grafik, topshiriqlar, kuzatuvchi)
+import PlanGrafikPage from './txk/PlanGrafikPage.jsx';
+import StatsPage from './txk/StatsPage.jsx';
+import ObserverPage from './txk/ObserverPage.jsx';
+import ObserversCard from './txk/ObserversCard.jsx';
+import { mexanikLogin, observerLogin, txkLogout, transferLeave } from './txk/api.js';
+import RelayTypesPage from './txk/RelayTypesPage.jsx';
+import { fetchRelayTypes, buildTypeIndex, resolveType, canonRaw, saveRelayType } from './txk/relayTypes.js';
 
 export default function RelayDashboard() {
   // ── Data ─────────────────────────────────────────────────────────────────
@@ -70,6 +79,12 @@ export default function RelayDashboard() {
   const [publicRelayNotFound, setPublicRelayNotFound] = useState(false);
   const [uchastkalar, setUchastkalar] = useState(() => getLocalData('uchastkalar') || []);
   const [mexaniklar, setMexaniklar] = useState(() => getLocalData('mexaniklar') || []);
+  // Rele turlari ma'lumotnomasi (nom maslahati va kartalar uchun)
+  const [relayTypes, setRelayTypes] = useState(() => { try { return JSON.parse(localStorage.getItem('rc_relay_types') || '[]'); } catch { return []; } });
+  const reloadRelayTypes = async () => {
+    try { const rows = await fetchRelayTypes(); setRelayTypes(rows); try { localStorage.setItem('rc_relay_types', JSON.stringify(rows)); } catch {} } catch {}
+  };
+  useEffect(() => { reloadRelayTypes(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Internet holati
   const [online, setOnline] = useState(() => isOnline());
 
@@ -89,7 +104,7 @@ export default function RelayDashboard() {
 
   // ── UI ────────────────────────────────────────────────────────────────────
   const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem('rc_theme') || 'dark'; } catch { return 'dark'; }
+    try { return localStorage.getItem('rc_theme') || 'light'; } catch { return 'light'; }
   });
   const [lang, setLang] = useState(() => {
     try { return localStorage.getItem('rc_lang') || 'uz'; } catch { return 'uz'; }
@@ -132,7 +147,7 @@ export default function RelayDashboard() {
   const [editingUchastka, setEditingUchastka] = useState(null);
   const [deleteUchastkaId, setDeleteUchastkaId] = useState(null);
   const [uchastkaFormError, setUchastkaFormError] = useState('');
-  const [newMexanik, setNewMexanik] = useState({ name: '', username: '', password: '' });
+  const [newMexanik, setNewMexanik] = useState({ name: '', username: '', password: '', lavozim: '', on_leave: false, sex: 'kip-smb' });
   const [editingMexanik, setEditingMexanik] = useState(null);
   const [deleteMexanikId, setDeleteMexanikId] = useState(null);
   const [mexanikFormError, setMexanikFormError] = useState('');
@@ -204,14 +219,14 @@ export default function RelayDashboard() {
     }
 
     // Faqat kerakli ustunlar — tarmoq yukini kamaytiradi
-    const RELAY_COLS = 'id,station_id,name,num,stativ,last_check,next_check,note,object,manzil';
+    const RELAY_COLS = 'id,station_id,name,num,stativ,last_check,next_check,note,object,manzil,joylashuv';
 
     // 1-qadam: kichik jadvallar + birinchi 500 relay parallel yuklanadi
     Promise.all([
       supabase.from('stations').select('id,name,username,uchastka_id'),
       supabase.from('relays').select(RELAY_COLS).range(0, 499),
       supabase.from('uchastkalar').select('*'),
-      supabase.from('mexaniklar').select('id,name,username'),
+      fetchMexaniklar(),
     ]).then(([{ data: stationsData }, { data: firstRelays }, { data: uchastkalarData }, { data: mexaniklarData }]) => {
       if (stationsData) {
         setStations(stationsData);
@@ -328,7 +343,7 @@ export default function RelayDashboard() {
   }, [searchQuery, filterStatus, adminFilterStation, relayPageSize]);
 
   useEffect(() => {
-    const adminOnlyNav = ['stations', 'settings', 'add-relay', 'add-station', 'uchastkalar', 'add-uchastka', 'mexaniklar', 'add-mexanik', 'monthly-plan', 'activity-log'];
+    const adminOnlyNav = ['stations', 'settings', 'add-relay', 'add-station', 'uchastkalar', 'add-uchastka', 'mexaniklar', 'add-mexanik', 'monthly-plan', 'plan-grafik', 'stats', 'relay-types', 'activity-log'];
     if (auth && auth.id !== 'admin' && adminOnlyNav.includes(activeNav)) setActiveNav('dashboard');
   }, [auth]);
 
@@ -447,7 +462,7 @@ export default function RelayDashboard() {
 
   const visibleRelays = useMemo(() => stationRelays
     .filter((r) => filterStatus === 'all' || r.status === filterStatus)
-    .filter((r) => normalizeRelayName(r.name).includes(normalizeRelayName(searchQuery)) || r.num.includes(searchQuery))
+    .filter((r) => canonRaw(r.name).replace(/[-./]/g, '').includes(canonRaw(searchQuery).replace(/[-./]/g, '')) || r.num.includes(searchQuery))
     .sort((a, b) => {
       if (!a.nextCheck) return 1;
       if (!b.nextCheck) return -1;
@@ -455,6 +470,12 @@ export default function RelayDashboard() {
     }),
   [stationRelays, filterStatus, searchQuery]);
 
+  // Relelar sahifasidagi 3 ta katta raqam (stansiya filtri bo'yicha, holat/qidiruvdan oldin)
+  const statusCounts = useMemo(() => {
+    const c = { all: stationRelays.length, red: 0, yellow: 0, green: 0 };
+    for (const r of stationRelays) c[r.status] = (c[r.status] || 0) + 1;
+    return c;
+  }, [stationRelays]);
   const relayPageCount = Math.max(1, Math.ceil(visibleRelays.length / relayPageSize));
   const pagedRelays = useMemo(() =>
     visibleRelays.slice((relayPage - 1) * relayPageSize, relayPage * relayPageSize),
@@ -484,7 +505,7 @@ export default function RelayDashboard() {
   [stations, auth]);
 
   const monthlyPlanByStation = useMemo(() => stations
-    .filter((s) => s.id !== 'admin')
+    .filter((s) => s.id !== 'admin' && !isHiddenStation(s.id))
     .map((s) => ({
       station: s,
       relays: relays
@@ -597,6 +618,21 @@ export default function RelayDashboard() {
     navItems.filter((item) => (item.adminOnly ? auth?.id === 'admin' : true)),
   [auth]);
 
+  // ── Rele nomi: ma'lumotnoma bo'yicha to'g'rilash ──────────────────────────
+  const relayTypeIndex = useMemo(() => buildTypeIndex(relayTypes), [relayTypes]);
+  const relayTypeCounts = useMemo(() => { const c = {}; relays.forEach((r) => { c[r.name] = (c[r.name] || 0) + 1; }); return c; }, [relays]);
+  /** To'g'ri nomni qaytaradi; ma'lumotnomada yo'q bo'lsa so'raydi (bekor qilinsa — null). */
+  const confirmRelayName = async (raw) => {
+    const { type, known } = resolveType(raw, relayTypeIndex);
+    if (!type) return raw;
+    if (known || !relayTypes.length) return type;
+    if (!window.confirm(t('types.newConfirm', type))) return null;
+    if (auth?.id === 'admin') {
+      try { await saveRelayType({ type, aliases: [], roles: [], specs: [], period_years: null, period_auto: true }); reloadRelayTypes(); } catch {}
+    }
+    return type;
+  };
+
   // ── Handlers ──────────────────────────────────────────────────────────────
   const logActivity = async (action, entityType, entityLabel, details) => {
     try {
@@ -660,13 +696,31 @@ export default function RelayDashboard() {
     try {
     if (loginStation.startsWith('mexanik:')) {
       const mexId = loginStation.slice('mexanik:'.length);
-      const { data, error } = await supabase.rpc('verify_mexanik_login', { p_id: mexId, p_username: loginUsername, p_password: loginPassword });
-      const mech = data?.[0];
-      if (error || !mech) { setLoginError(t('login.error')); return; }
-      const authObj = { id: mech.id, name: mech.name, isMexanik: true };
+      let mech = null; let txkToken = null;
+      try {
+        const res = await mexanikLogin(mexId, loginUsername, loginPassword);
+        if (res?.error === 'LOCKED') { setLoginError(t('txk.err.LOCKED')); return; }
+        if (res?.token) { mech = res; txkToken = res.token; }
+      } catch {
+        // TXK migratsiyasi hali qo'llanmagan bo'lsa — eski usul
+        const { data, error } = await supabase.rpc('verify_mexanik_login', { p_id: mexId, p_username: loginUsername, p_password: loginPassword });
+        if (!error) mech = data?.[0] || null;
+      }
+      if (!mech) { setLoginError(t('login.error')); return; }
+      const authObj = { id: mech.id, name: mech.name, isMexanik: true, txkToken };
       setAuth(authObj);
       try { localStorage.setItem('rc_auth', JSON.stringify(authObj)); } catch {}
       setViewMexanik(mech.id); setLoginError(''); setLoginPassword(''); setLoginUsername('');
+      return;
+    }
+    if (loginStation === 'observer') {
+      const res = await observerLogin(loginUsername, loginPassword);
+      if (res?.error === 'LOCKED') { setLoginError(t('txk.err.LOCKED')); return; }
+      if (!res?.token) { setLoginError(t('login.error')); return; }
+      const authObj = { id: `observer:${res.id}`, name: res.name, isObserver: true, txkToken: res.token };
+      setAuth(authObj);
+      try { localStorage.setItem('rc_auth', JSON.stringify(authObj)); } catch {}
+      setLoginError(''); setLoginPassword(''); setLoginUsername('');
       return;
     }
     if (loginStation === 'admin') {
@@ -692,6 +746,7 @@ export default function RelayDashboard() {
   };
 
   const handleLogout = () => {
+    txkLogout(auth?.txkToken);
     supabase.auth.signOut();
     setAuth(null); setActiveNav('dashboard');
     try { localStorage.removeItem('rc_auth'); localStorage.removeItem('rc_active_nav'); } catch {}
@@ -700,6 +755,12 @@ export default function RelayDashboard() {
   };
 
   const handleSaveEdit = async () => {
+    const beforeName = relays.find((r) => r.id === selectedRelay.id)?.name;
+    if (selectedRelay.name !== beforeName) {
+      const fixedName = await confirmRelayName(selectedRelay.name);
+      if (fixedName === null) return;
+      selectedRelay.name = fixedName;
+    }
     const before = relays.find((r) => r.id === selectedRelay.id);
     // Darhol local state'ni yangilash
     applyLocalUpdate(setRelays, selectedRelay.id, selectedRelay);
@@ -732,6 +793,7 @@ export default function RelayDashboard() {
         p_note: relay.note || null,
         p_object: relay.object || null,
         p_manzil: relay.manzil || null,
+        p_joylashuv: selectedRelay.joylashuv || '',
       });
       if (error) throw error;
       logActivity('update', 'relay', `${selectedRelay.name} (${selectedRelay.num})`, diff.length ? JSON.stringify(diff) : null);
@@ -791,6 +853,9 @@ export default function RelayDashboard() {
   };
 
   const handleAddRelay = async () => {
+    const fixedName = await confirmRelayName(newRelay.name);
+    if (fixedName === null) return;
+    if (fixedName !== newRelay.name) { newRelay.name = fixedName; setNewRelay((r) => ({ ...r, name: fixedName })); }
     if (!isOnline()) {
       // Offline — temp ID bilan local'ga saqlaymiz
       const tempId = createTempId();
@@ -962,13 +1027,13 @@ export default function RelayDashboard() {
     if (!newMexanik.name.trim()) return;
     const newId = newMexanik.name.trim().toLowerCase().replace(/\s+/g, '-');
     if (mexaniklar.some((m) => m.id === newId)) { setMexanikFormError(t('errors.mexanikExists', newMexanik.name)); return; }
-    const row = { id: newId, name: newMexanik.name, username: newMexanik.username.trim() || null };
+    const row = { id: newId, name: newMexanik.name, username: newMexanik.username.trim() || null, lavozim: newMexanik.lavozim || null, on_leave: !!newMexanik.on_leave, sex: newMexanik.sex || null };
     applyLocalInsert(setMexaniklar, row);
     setMexaniklar((cur) => { persistMexaniklar(cur); return cur; });
     if (!isOnline()) {
       addToPendingQueue({ id: createTempId(), table: 'mexaniklar', op: 'insert', data: { ...row, _password: encodePassword(newMexanik.password.trim()) } });
       logActivity('create', 'mexanik', row.name);
-      setIsDirty(false); setNewMexanik({ name: '', username: '', password: '' });
+      setIsDirty(false); setNewMexanik({ name: '', username: '', password: '', lavozim: '', on_leave: false, sex: newMexanik.sex || 'kip-smb' });
       return;
     }
     const { error } = await supabase.from('mexaniklar').insert(row);
@@ -978,12 +1043,12 @@ export default function RelayDashboard() {
       if (pwError) { setMexanikFormError(pwError.message); return; }
     }
     logActivity('create', 'mexanik', row.name);
-    setIsDirty(false); setNewMexanik({ name: '', username: '', password: '' });
+    setIsDirty(false); setNewMexanik({ name: '', username: '', password: '', lavozim: '', on_leave: false, sex: newMexanik.sex || 'kip-smb' });
   };
 
   const handleUpdateMexanik = async () => {
     if (!editingMexanik) return;
-    const row = { id: editingMexanik.id, name: editingMexanik.name, username: editingMexanik.username.trim() || null };
+    const row = { id: editingMexanik.id, name: editingMexanik.name, username: editingMexanik.username.trim() || null, lavozim: editingMexanik.lavozim || null, on_leave: !!editingMexanik.on_leave, sex: editingMexanik.sex || null };
     applyLocalUpdate(setMexaniklar, row.id, row);
     setMexaniklar((cur) => { persistMexaniklar(cur); return cur; });
     if (!isOnline()) {
@@ -999,6 +1064,11 @@ export default function RelayDashboard() {
       if (pwError) return;
     }
     logActivity('update', 'mexanik', row.name);
+    // Ta'tilga chiqdi — bajarilmagan qoldig'i shu sex va lavozimdagilarga o'tadi
+    const wasOnLeave = !!mexaniklar.find((m) => m.id === row.id)?.on_leave;
+    if (row.on_leave && !wasOnLeave && auth?.id === 'admin') {
+      try { const r = await transferLeave(row.id); if (r?.moved) pushToast(t('txk.leaveMoved', r.moved), 'success'); } catch {}
+    }
     setIsDirty(false); setEditingMexanik(null);
   };
 
@@ -1102,7 +1172,7 @@ export default function RelayDashboard() {
       const stationName = (cols[fieldIndexes.station] || '').trim();
       const station = stations.find((s) => s.id !== 'admin' && s.name.trim().toLowerCase() === stationName.toLowerCase());
       return {
-        name: (cols[fieldIndexes.name] || '').trim(), num: (cols[fieldIndexes.num] || '').trim(),
+        name: resolveType((cols[fieldIndexes.name] || '').trim(), relayTypeIndex).type, num: (cols[fieldIndexes.num] || '').trim(),
         stationName, stationId: station?.id || null,
         stativ: fieldIndexes.stativ !== undefined ? (cols[fieldIndexes.stativ] || '').trim() : '',
         lastCheck: fieldIndexes.lastCheck !== undefined ? (cols[fieldIndexes.lastCheck] || '').trim() : '',
@@ -1207,9 +1277,19 @@ export default function RelayDashboard() {
     );
   }
 
+  if (auth?.isObserver) {
+    return (
+      <ObserverPage
+        lang={lang} cycleLang={cycleLang} theme={theme} toggleTheme={toggleTheme} t={t}
+        auth={auth} relays={relays} mexaniklar={mexaniklar} getStationName={getStationName}
+        handleLogout={handleLogout} onSessionExpired={handleLogout}
+      />
+    );
+  }
+
   if (auth?.isMexanik) {
     return (
-      <MexanikPage
+      <MexanikPage auth={auth} onSessionExpired={handleLogout}
         lang={lang} cycleLang={cycleLang} theme={theme} toggleTheme={toggleTheme} t={t}
         viewMexanikData={viewMexanikData} viewMexanikRelays={viewMexanikRelays}
         viewMexanikThisMonthRelays={viewMexanikThisMonthRelays} thisMonthKey={thisMonthKey}
@@ -1249,7 +1329,7 @@ export default function RelayDashboard() {
 
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-sm lg:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden" onClick={() => setSidebarOpen(false)} />
       )}
 
       <div className="relative flex min-h-screen">
@@ -1320,7 +1400,7 @@ export default function RelayDashboard() {
                   t={t} auth={auth} pagedRelays={pagedRelays} visibleRelays={visibleRelays}
                   stations={stations} getStationName={getStationName}
                   searchQuery={searchQuery} setSearchQuery={setSearchQuery}
-                  filterStatus={filterStatus} setFilterStatus={setFilterStatus}
+                  filterStatus={filterStatus} setFilterStatus={setFilterStatus} statusCounts={statusCounts}
                   adminFilterStation={adminFilterStation} setAdminFilterStation={setAdminFilterStation}
                   selectedRelayIds={selectedRelayIds} setSelectedRelayIds={setSelectedRelayIds}
                   setBulkEditOpen={setBulkEditOpen}
@@ -1336,6 +1416,7 @@ export default function RelayDashboard() {
               )}
               {activeNav === 'add-relay' && auth?.id === 'admin' && (
                 <AddRelayPage
+                  relayTypes={relayTypes} relayTypeIndex={relayTypeIndex} relayTypeCounts={relayTypeCounts}
                   t={t} newRelay={newRelay} setNewRelay={setNewRelay}
                   stations={stations} mexaniklar={mexaniklar}
                   handleAddRelay={handleAddRelay} confirmDiscard={confirmDiscard}
@@ -1363,6 +1444,19 @@ export default function RelayDashboard() {
                   visibleMonthlyPlan={visibleMonthlyPlan}
                   monthlyPlanSearch={monthlyPlanSearch} setMonthlyPlanSearch={setMonthlyPlanSearch}
                   exportMonthlyPlanPDF={exportMonthlyPlanPDF}
+                />
+              )}
+              {activeNav === 'relay-types' && auth?.id === 'admin' && (
+                <RelayTypesPage t={t} types={relayTypes} reloadTypes={reloadRelayTypes} relays={relays} mexaniklar={mexaniklar} pushToast={pushToast}
+                  onTypesMerged={(from, to) => setRelays((cur) => { const next = cur.map((r) => (r.name === from ? { ...r, name: to } : r)); persistRelays(next); return next; })} />
+              )}
+              {activeNav === 'stats' && auth?.id === 'admin' && (
+                <StatsPage t={t} lang={lang} mexaniklar={mexaniklar} onOpenPlan={() => setActiveNav('plan-grafik')} />
+              )}
+              {activeNav === 'plan-grafik' && auth?.id === 'admin' && (
+                <PlanGrafikPage
+                  t={t} lang={lang} relays={relays} stations={stations} mexaniklar={mexaniklar} relayTypes={relayTypes}
+                  pushToast={pushToast} getStationName={getStationName}
                 />
               )}
               {activeNav === 'uchastkalar' && auth?.id === 'admin' && (
@@ -1415,7 +1509,7 @@ export default function RelayDashboard() {
       </div>
 
       {/* Modals */}
-      <EditRelayModal
+      <EditRelayModal relayTypes={relayTypes} relayTypeIndex={relayTypeIndex} relayTypeCounts={relayTypeCounts}
         t={t} auth={auth} selectedRelay={selectedRelay} setSelectedRelay={setSelectedRelay}
         stations={stations} mexaniklar={mexaniklar}
         handleSaveEdit={handleSaveEdit} confirmDiscard={confirmDiscard} setIsDirty={setIsDirty}

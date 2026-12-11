@@ -17,7 +17,7 @@ export default function AppSidebar({ t, auth, lang, cycleLang, theme, toggleThem
   }, [sidebarOpen]);
 
   return (
-    <aside className={`fixed left-0 top-0 z-40 flex h-screen flex-col glass border-r border-white/5 transition-transform duration-300 w-[280px] sm:w-64 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:w-64`}>
+    <aside className={`app-sidebar fixed left-0 top-0 z-50 flex flex-col glass border-r border-white/5 transition-transform duration-300 w-[280px] sm:w-64 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:w-64`}>
       <div className="flex items-center gap-3 border-b border-white/5 px-5 py-4">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg shadow-amber-500/20">
           <span className="text-lg font-black text-slate-950">R</span>
@@ -62,7 +62,7 @@ export default function AppSidebar({ t, auth, lang, cycleLang, theme, toggleThem
                 setViewMexanik(null);
                 setViewMexanikMonth(null);
               }}
-                className={`flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-all ${activeNav === item.id ? 'bg-amber-500/15 text-amber-400 shadow-sm' : 'text-white/50 hover:bg-white/5 hover:text-white/80'}`}>
+                className={`flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left text-sm font-medium leading-snug transition-all ${activeNav === item.id ? 'bg-amber-500/15 text-amber-400 shadow-sm' : 'text-white/50 hover:bg-white/5 hover:text-white/80'}`}>
                 <svg className="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                   <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
                 </svg>

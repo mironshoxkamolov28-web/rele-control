@@ -8,8 +8,8 @@ export function MexanikStatsPanel({
   return (
     <>
       <div className="grid grid-cols-2 gap-3 lg:gap-4">
-        <StatCard label={t('mexanikView.totalChecked')} value={relays.length} gradient="bg-gradient-to-br from-white/10 to-white/5" icon="⚡" delay={0} />
-        <StatCard label={`${t('mexanikView.thisMonth')} — ${formatMonth(thisMonthKey, lang)}`} value={thisMonthRelays.length} gradient="bg-gradient-to-br from-amber-500/20 to-amber-500/5" icon="📅" delay={100} />
+        <StatCard label={t('mexanikView.totalChecked')} value={relays.length} gradient="glass" icon="⚡" delay={0} />
+        <StatCard label={`${t('mexanikView.thisMonth')} — ${formatMonth(thisMonthKey, lang)}`} value={thisMonthRelays.length} gradient="glass" icon="📅" delay={100} />
       </div>
 
       {relays.length === 0 ? (

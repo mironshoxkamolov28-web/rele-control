@@ -3,7 +3,7 @@ import { Modal } from '../components';
 export default function EditUchastkaModal({ t, editingUchastka, setEditingUchastka, handleUpdateUchastka, confirmDiscard, setIsDirty }) {
   return (
     <Modal isOpen={!!editingUchastka} onClose={() => { if (confirmDiscard()) { setIsDirty(false); setEditingUchastka(null); } }}>
-      <div className="glass rounded-2xl p-6" onInput={() => setIsDirty(true)}>
+      <div className="glass rounded-2xl p-6" onChange={() => setIsDirty(true)}>
         <h2 className="text-lg font-bold text-white mb-1">{t('editUchastka.title')}</h2>
         <div className="space-y-1.5 mt-4">
           <label className="text-xs font-medium text-white/60">{t('field.uchastkaName')}</label>
@@ -12,7 +12,7 @@ export default function EditUchastkaModal({ t, editingUchastka, setEditingUchast
         </div>
         <div className="mt-5 flex gap-3">
           <button onClick={handleUpdateUchastka}
-            className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition-all hover:shadow-lg hover:shadow-amber-500/25 active:scale-[0.98]">
+            className="rounded-xl login-cta brand-grad px-5 py-2.5 text-sm font-bold text-white transition-all hover:shadow-lg hover:shadow-indigo-500/30 active:scale-[0.98]">
             {t('common.save')}
           </button>
           <button onClick={() => { if (!confirmDiscard()) return; setIsDirty(false); setEditingUchastka(null); }}
