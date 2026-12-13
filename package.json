@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "electron:start": "electron .",
-    "electron:build": "vite build && electron-builder"
+    "electron:build": "vite build --base=./ && electron-builder"
   },
   "dependencies": {
     "@capacitor/core": "^8.4.2",
