@@ -4,9 +4,10 @@ import { formatMonth } from '../i18n.js';
 import { fetchObserverData, monthKey, summarizePlan } from './api.js';
 import { TxkStats, WorkerBreakdown, inputCls } from './components.jsx';
 import StatsPage from './StatsPage.jsx';
+import OverviewPage from './OverviewPage.jsx';
 
 export default function ObserverPage({ lang, cycleLang, theme, toggleTheme, t, auth, relays, mexaniklar, getStationName, handleLogout, onSessionExpired }) {
-  const [view, setView] = useState('stats');
+  const [view, setView] = useState('overview');
   const [planId, setPlanId] = useState(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -56,13 +57,15 @@ export default function ObserverPage({ lang, cycleLang, theme, toggleTheme, t, a
       </div>
 
       <main className="relative max-w-6xl mx-auto px-4 py-6 lg:px-6 space-y-5">
-        <div className="flex w-fit rounded-xl bg-white/5 p-1">
-          {[['stats', t('nav.stats')], ['plan', t('nav.planGrafik')]].map(([k, label]) => (
+        <div className="flex w-fit max-w-full overflow-x-auto rounded-xl bg-white/5 p-1">
+          {[['overview', t('ov.tab')], ['stats', t('nav.stats')], ['plan', t('nav.planGrafik')]].map(([k, label]) => (
             <button key={k} onClick={() => setView(k)}
-              className={`rounded-lg px-4 py-2 text-sm font-bold transition ${view === k ? 'bg-indigo-500 text-white shadow' : 'text-white/60 hover:text-white'}`}>{label}</button>
+              className={`whitespace-nowrap rounded-lg px-3 sm:px-4 py-2 text-sm font-bold transition ${view === k ? 'bg-indigo-500 text-white shadow' : 'text-white/60 hover:text-white'}`}>{label}</button>
           ))}
         </div>
-        {view === 'stats' ? (
+        {view === 'overview' ? (
+          <OverviewPage t={t} token={auth.txkToken} onSessionExpired={onSessionExpired} />
+        ) : view === 'stats' ? (
           <StatsPage t={t} lang={lang} mexaniklar={mexaniklar} token={auth.txkToken} onSessionExpired={onSessionExpired} />
         ) : (<>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
