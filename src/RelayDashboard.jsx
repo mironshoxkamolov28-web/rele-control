@@ -698,12 +698,12 @@ export default function RelayDashboard() {
       const mexId = loginStation.slice('mexanik:'.length);
       let mech = null; let txkToken = null;
       try {
-        const res = await mexanikLogin(mexId, loginUsername, loginPassword);
+        const res = await mexanikLogin(mexId, loginUsername.trim(), loginPassword);
         if (res?.error === 'LOCKED') { setLoginError(t('txk.err.LOCKED')); return; }
         if (res?.token) { mech = res; txkToken = res.token; }
       } catch {
         // TXK migratsiyasi hali qo'llanmagan bo'lsa — eski usul
-        const { data, error } = await supabase.rpc('verify_mexanik_login', { p_id: mexId, p_username: loginUsername, p_password: loginPassword });
+        const { data, error } = await supabase.rpc('verify_mexanik_login', { p_id: mexId, p_username: loginUsername.trim(), p_password: loginPassword });
         if (!error) mech = data?.[0] || null;
       }
       if (!mech) { setLoginError(t('login.error')); return; }
@@ -714,7 +714,7 @@ export default function RelayDashboard() {
       return;
     }
     if (loginStation === 'observer') {
-      const res = await observerLogin(loginUsername, loginPassword);
+      const res = await observerLogin(loginUsername.trim(), loginPassword);
       if (res?.error === 'LOCKED') { setLoginError(t('txk.err.LOCKED')); return; }
       if (!res?.token) { setLoginError(t('login.error')); return; }
       const authObj = { id: `observer:${res.id}`, name: res.name, isObserver: true, txkToken: res.token };

@@ -88,7 +88,7 @@ export default function LoginPage({
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-white/60">{t('login.username')}</label>
-                <input type="text" autoComplete="username" value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} className={fieldCls} />
+                <input type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} className={fieldCls} />
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-white/60">{t('login.password')}</label>
