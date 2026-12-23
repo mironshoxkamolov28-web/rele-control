@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Modal } from '../components';
 import { formatMonth } from '../i18n.js';
 import { qrUrl } from '../relayHelpers.js';
+import { TYPE_ROLES, fmtDuration } from './relayTypes.js';
 import {
   loadWorkerData, cachedWorkerData, queueRepair, queueClose, flushWorkerQueue, pendingCount,
   todayISO, monthKey, isPlombir, RESULTS,
@@ -256,7 +257,7 @@ export default function WorkerTasks({ t, lang, auth, onSessionExpired, workerNam
       )}
 
       {repairTarget && (
-        <RepairModal t={t} relay={repairTarget.relay} plombirs={data.plombirs} onClose={() => setRepairTarget(null)}
+        <RepairModal t={t} relay={repairTarget.relay} card={cardOf.get(repairTarget.relay.relay_type)} plombirs={data.plombirs} onClose={() => setRepairTarget(null)}
           onSubmit={({ plombirId, comment }) => {
             queueRepair(auth, { planId: repairTarget.quota.plan_id, relayId: repairTarget.relay.id, plombirId, comment });
             setRepairTarget(null); afterQueue();
@@ -305,7 +306,19 @@ function Banner({ cls, children, onClose }) {
   );
 }
 
-function RepairModal({ t, relay, plombirs, onClose, onSubmit }) {
+/** Kartadagi me'yoriy vaqt (faqat ma'lumot uchun). */
+function NormsInfo({ t, card }) {
+  const items = TYPE_ROLES.filter((r) => Number(card?.norms?.[r]) > 0);
+  if (!items.length) return null;
+  return (
+    <p className="rounded-xl bg-white/5 px-3 py-2 text-xs text-white/70">
+      ⏱ <span className="font-semibold text-white/60">{t('types.norms')}:</span>{' '}
+      {items.map((r) => `${t(`txk.role.${r}`)} ${fmtDuration(t, card.norms[r], true)}`).join(' · ')}
+    </p>
+  );
+}
+
+function RepairModal({ t, relay, card, plombirs, onClose, onSubmit }) {
   const [plombirId, setPlombirId] = useState(() => { try { return localStorage.getItem('rc_txk_last_plombir') || ''; } catch { return ''; } });
   const [comment, setComment] = useState('');
   const valid = plombirs.some((p) => p.id === plombirId);
@@ -320,6 +333,7 @@ function RepairModal({ t, relay, plombirs, onClose, onSubmit }) {
           <h3 className="text-lg font-bold text-white">{t('txk.w.repairTitle')}</h3>
           <p className="text-sm text-white/50"><span className="font-mono text-white">№ {relay.num}</span> · {relay.relay_type}</p>
         </div>
+        <NormsInfo t={t} card={card} />
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-white/60">{t('txk.w.handTo')} *</label>
           {plombirs.length === 0 ? <p className="text-sm text-amber-400">{t('txk.w.noPlombirs')}</p> : (
@@ -392,6 +406,7 @@ function CloseModal({ t, relay, card, repairer, onClose, onSubmit }) {
           <h3 className="text-lg font-bold text-white">{t('txk.w.closeTitle')}</h3>
           <p className="text-sm text-white/50">{relay.relay_type}{repairer ? ` · 🔧 ${repairer}` : ''}</p>
         </div>
+        <NormsInfo t={t} card={card} />
         {card?.specs?.length > 0 && (
           <details className="rounded-xl bg-white/5 px-3 py-2" open>
             <summary className="cursor-pointer text-xs font-semibold text-white/60">{t('txk.w.specs')}</summary>

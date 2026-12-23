@@ -15,6 +15,25 @@ export function periodLabel(t, row) {
   return row?.period_years ? t('types.periodShort', Number(row.period_years)) : '—';
 }
 /** Karta to'liq to'ldirilganmi (avtomatik taqsimlash uchun). */
+/** Me'yoriy vaqt (daqiqa): faqat belgilangan lavozimlar, musbat butun sonlar. */
+export function cleanNorms(norms, roles) {
+  const out = {};
+  for (const r of TYPE_ROLES) {
+    const m = Math.round(Number(norms?.[r]));
+    if ((!roles || roles.includes(r)) && Number.isFinite(m) && m > 0) out[r] = m;
+  }
+  return out;
+}
+export const normsTotal = (norms) => Object.values(norms || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+/** 80 → "1 soat 20 daqiqa" (qisqa: "1 s 20 d"). */
+export function fmtDuration(t, min, short = false) {
+  const m = Math.round(Number(min) || 0);
+  if (m <= 0) return '—';
+  const h = Math.floor(m / 60); const r = m % 60;
+  const H = t(short ? 'types.hShort' : 'types.hours'); const M = t(short ? 'types.mShort' : 'types.minutes');
+  return [h ? `${h} ${H}` : '', r ? `${r} ${M}` : ''].filter(Boolean).join(' ');
+}
+
 export const isTypeFilled = (x) => !!x?.toifa && !!periodOptionOf(x) && !x.period_auto && (x.period_mode === 'burnout' || x.roles?.length > 0);
 
 /**
@@ -106,6 +125,7 @@ export async function saveRelayType(row) {
     toifa: row.toifa || null,
     roles: TYPE_ROLES.filter((r) => (row.roles || []).includes(r)),
     specs: (row.specs || []).map((s) => ({ k: String(s.k || '').trim(), v: String(s.v || '').trim() })).filter((s) => s.k || s.v),
+    norms: cleanNorms(row.norms, row.roles || []),
     updated_at: new Date().toISOString(),
     updated_by: 'ADMIN',
   };

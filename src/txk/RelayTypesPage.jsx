@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { Modal } from '../components';
-import { TYPE_ROLES, TOIFALAR, PERIOD_OPTIONS, saveRelayType, bulkUpdateTypes, parseSpecsText, canonRaw, periodLabel, periodOptionOf, periodPatch, isTypeFilled, mergeTypes, similarTypes } from './relayTypes.js';
+import { TYPE_ROLES, TOIFALAR, PERIOD_OPTIONS, saveRelayType, bulkUpdateTypes, parseSpecsText, canonRaw, periodLabel, periodOptionOf, periodPatch, isTypeFilled, mergeTypes, similarTypes, normsTotal, fmtDuration } from './relayTypes.js';
 import { inputCls, btnPrimary, btnGhost } from './components.jsx';
 
 const PAGE = 60;
@@ -126,14 +126,16 @@ export default function RelayTypesPage({ t, types, reloadTypes, relays, mexanikl
                 )}
               </p>
               {x.aliases?.length > 0 && <p className="text-[10px] text-white/35 truncate">= {x.aliases.join(', ')}</p>}
-              <p className="md:hidden text-[11px] text-white/40">{x.count} · {x.toifa ? t(`types.toifa.${x.toifa}`) : '—'} · {periodLabel(t, x)} · {x.roles?.map((r) => ROLE_SHORT[r]).join(' → ') || '—'}</p>
+              <p className="md:hidden text-[11px] text-white/40">{x.count} · {x.toifa ? t(`types.toifa.${x.toifa}`) : '—'} · {periodLabel(t, x)} · {x.roles?.map((r) => ROLE_SHORT[r]).join(' → ') || '—'}{normsTotal(x.norms) > 0 ? ` · ⏱ ${fmtDuration(t, normsTotal(x.norms), true)}` : ''}</p>
             </button>
             <span className="hidden md:block text-right text-sm text-white/70">{x.count}</span>
             <span className="hidden md:block text-xs text-white/70">{x.toifa ? t(`types.toifa.${x.toifa}`) : '—'}</span>
             <span className={`hidden md:block text-sm ${x.period_auto ? 'text-white/40 italic' : 'text-white/80'}`}>
               {periodLabel(t, x)}{x.period_auto && periodOptionOf(x) ? ' ?' : ''}
             </span>
-            <span className="hidden md:block text-xs text-white/70">{x.roles?.length ? x.roles.map((r) => ROLE_SHORT[r]).join(' → ') : '—'}</span>
+            <span className="hidden md:block text-xs text-white/70">{x.roles?.length ? x.roles.map((r) => ROLE_SHORT[r]).join(' → ') : '—'}
+              {normsTotal(x.norms) > 0 && <span className="block text-[11px] text-white/45">⏱ {fmtDuration(t, normsTotal(x.norms), true)}</span>}
+            </span>
             <span className="text-xs">
               {isFilled(x)
                 ? <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-400">✓ {t('types.filled')}</span>
@@ -191,10 +193,41 @@ function RolesPicker({ t, value, onChange }) {
   );
 }
 
+/** Belgilangan lavozimlar uchun me'yoriy vaqt: soat + daqiqa (bazada daqiqada saqlanadi). */
+function NormsEditor({ t, roles, norms, onChange }) {
+  const active = TYPE_ROLES.filter((r) => roles.includes(r));
+  if (!active.length) return null;
+  const setPart = (r, h, m) => {
+    const hh = Math.max(0, parseInt(h, 10) || 0); const mm = Math.max(0, parseInt(m, 10) || 0);
+    onChange({ ...norms, [r]: hh * 60 + mm });
+  };
+  const total = active.reduce((a, r) => a + (Number(norms[r]) || 0), 0);
+  const numCls = 'w-14 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-sm text-white outline-none focus:border-amber-500/50';
+  return (
+    <div className="space-y-2 rounded-xl bg-white/5 p-3">
+      <p className="text-xs font-semibold text-white/60">⏱ {t('types.norms')}</p>
+      {active.map((r) => {
+        const v = Number(norms[r]) || 0; const h = Math.floor(v / 60); const m = v % 60;
+        return (
+          <div key={r} className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="w-36 text-white/80">{t(`txk.role.${r}`)}</span>
+            <input type="number" min="0" inputMode="numeric" value={v ? h : ''} placeholder="0" onChange={(e) => setPart(r, e.target.value, m)} className={numCls} />
+            <span className="text-xs text-white/50">{t('types.hours')}</span>
+            <input type="number" min="0" max="59" inputMode="numeric" value={v ? m : ''} placeholder="0" onChange={(e) => setPart(r, h, Math.min(59, parseInt(e.target.value, 10) || 0))} className={numCls} />
+            <span className="text-xs text-white/50">{t('types.minutes')}</span>
+          </div>
+        );
+      })}
+      {active.length > 1 && <p className="text-xs text-white/60">{t('types.normsTotal')}: <b className="text-white">{fmtDuration(t, total)}</b></p>}
+    </div>
+  );
+}
+
 function TypeCard({ t, item, count, history, types, counts, onMerge, onClose, onSaved, onError, focusMerge }) {
   const [form, setForm] = useState(() => ({
     ...item, aliases: [...(item.aliases || [])], roles: [...(item.roles || [])],
     specs: (item.specs || []).map((s) => ({ ...s })), period_years: item.period_years ?? '', period_mode: item.period_mode || 'fixed',
+    norms: { ...(item.norms || {}) },
   }));
   const [aliasInput, setAliasInput] = useState('');
   const [pasteOpen, setPasteOpen] = useState(false);
@@ -226,7 +259,7 @@ function TypeCard({ t, item, count, history, types, counts, onMerge, onClose, on
           <select value={copyFrom} onChange={(e) => {
             const src = types.find((x) => x.type === e.target.value);
             setCopyFrom('');
-            if (src) set({ roles: [...(src.roles || [])], specs: (src.specs || []).map((s) => ({ ...s })), period_years: src.period_years ?? '', period_mode: src.period_mode || 'fixed', toifa: src.toifa || null, period_auto: false });
+            if (src) set({ roles: [...(src.roles || [])], norms: { ...(src.norms || {}) }, specs: (src.specs || []).map((s) => ({ ...s })), period_years: src.period_years ?? '', period_mode: src.period_mode || 'fixed', toifa: src.toifa || null, period_auto: false });
           }} className={`${inputCls} w-48 py-2 text-xs`} title={t('types.copyFromHint')}>
             <option value="">{t('types.copyFrom')}</option>
             {types.filter((x) => x.type !== form.type && (x.roles?.length || x.specs?.length)).map((x) => <option key={x.type} value={x.type}>{x.type}</option>)}
@@ -302,6 +335,7 @@ function TypeCard({ t, item, count, history, types, counts, onMerge, onClose, on
         <section className="space-y-2 rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] p-4">
           <p className="text-sm font-bold text-amber-400">{t('types.whoChecks')}</p>
           <RolesPicker t={t} value={form.roles} onChange={(roles) => set({ roles })} />
+          <NormsEditor t={t} roles={form.roles} norms={form.norms} onChange={(norms) => set({ norms })} />
           <p className="text-[11px] text-white/40">{t('types.rolesHint')}</p>
           {form.roles.length > 0 && !form.roles.includes('pravaplombir') && (
             <p className="text-[11px] font-semibold text-sky-300">ℹ {t('types.selfCloseNote')}</p>
