@@ -62,6 +62,46 @@ export async function insertRelayOnce(row) {
   try { return await findExisting(); } catch { return null; }
 }
 
+/** Matndan doimiy UUID (bir xil matn → bir xil belgi). Import qatorlari uchun. */
+export function stableClientId(text) {
+  let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
+  const str = String(text);
+  for (let i = 0; i < str.length; i++) {
+    const k = str.charCodeAt(i);
+    h1 = h2 ^ Math.imul(h1 ^ k, 597399067); h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+    h3 = h4 ^ Math.imul(h3 ^ k, 951274213); h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+  }
+  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067); h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213); h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+  const hex = [h1 ^ h2 ^ h3 ^ h4, h2 ^ h1, h3 ^ h1, h4 ^ h1].map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+/**
+ * Ko'p releni bo'laklab yozadi; takror belgilar e'tiborsiz qoldiriladi.
+ * Qaytaradi: { rows: bazadagi qatorlar (avval yozilganlari ham), missing: yozilmagan soni }.
+ */
+export async function insertRelaysOnce(rowsIn, chunk = 200) {
+  const ids = rowsIn.map((r) => r.client_id);
+  for (let i = 0; i < rowsIn.length; i += chunk) {
+    const part = rowsIn.slice(i, i + chunk);
+    try {
+      const { error } = await withTimeout(
+        supabase.from('relays').upsert(part, { onConflict: 'client_id', ignoreDuplicates: true }), 30000);
+      if (error) console.warn('[import] chunk error:', error);
+    } catch (e) { console.warn('[import] chunk no response:', e?.message); }
+  }
+  // Bazada nima borligini belgilar bo'yicha aniqlaymiz (javob yo'qolgan bo'lsa ham)
+  const found = [];
+  for (let i = 0; i < ids.length; i += 150) {
+    try {
+      const { data } = await withTimeout(supabase.from('relays').select('*').in('client_id', ids.slice(i, i + 150)), 20000);
+      if (data) found.push(...data);
+    } catch { /* tekshirib bo'lmadi */ }
+  }
+  return { rows: found, missing: ids.length - found.length };
+}
+
 let _syncRunning = null;
 /** Navbatni yuborish — bir vaqtda faqat bittasi ishlaydi. */
 export function syncPendingQueue() {

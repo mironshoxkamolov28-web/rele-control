@@ -18,7 +18,7 @@ import {
   persistRelays, persistStations, persistUchastkalar, persistMexaniklar,
   encodePassword,
 } from './offlineStore.js';
-import { startAutoSync, stopAutoSync, syncPendingQueue, isOnline, onSyncComplete, insertRelayOnce, newClientId } from './syncManager.js';
+import { startAutoSync, stopAutoSync, syncPendingQueue, isOnline, onSyncComplete, insertRelayOnce, insertRelaysOnce, stableClientId, newClientId } from './syncManager.js';
 
 // Pages
 import LoadingScreen from './pages/LoadingScreen.jsx';
@@ -181,6 +181,7 @@ export default function RelayDashboard() {
   });
   const [publicUrlInput, setPublicUrlInput] = useState(publicUrl);
   const [addingRelay, setAddingRelay] = useState(false);
+  const [importing, setImporting] = useState(false);
   const addClientIdRef = useRef(null);
 
   // ── Effects ───────────────────────────────────────────────────────────────
@@ -556,8 +557,10 @@ export default function RelayDashboard() {
     };
   }, [globalSearchQuery, relays, stations, uchastkalar, mexaniklar]);
 
-  const importValidRows = importPreview && !importPreview.error ? importPreview.rows.filter((r) => r.name && r.num && r.stationId) : [];
-  const importInvalidCount = importPreview && !importPreview.error ? importPreview.rows.length - importValidRows.length : 0;
+  const importOkRows = importPreview && !importPreview.error ? importPreview.rows.filter((r) => r.name && r.num && r.stationId) : [];
+  const importValidRows = importOkRows.filter((r) => !r.dupDb && !r.dupFile);
+  const importSkipCount = importOkRows.length - importValidRows.length;
+  const importInvalidCount = importPreview && !importPreview.error ? importPreview.rows.length - importOkRows.length : 0;
   const globalSearchHasResults = globalSearchResults && (
     globalSearchResults.relays.length || globalSearchResults.stations.length ||
     globalSearchResults.uchastkalar.length || globalSearchResults.mexaniklar.length
@@ -1201,7 +1204,12 @@ export default function RelayDashboard() {
     if (fieldIndexes.name === undefined || fieldIndexes.num === undefined || fieldIndexes.station === undefined) {
       setImportPreview({ error: t('bulkImport.missingColumns'), rows: [] }); setImportModalOpen(true); return;
     }
-    const parsed = rows.slice(1).map((cols) => {
+    const fileKey = stableClientId(JSON.stringify(rows)); // bir xil fayl → bir xil belgilar
+    const stk = (v) => String(v || '').toLowerCase().replace(/[^0-9a-zа-яё/]/gi, '');
+    const dbKey = new Map();
+    relays.forEach((r) => { if (String(r.num || '').trim()) dbKey.set(`${r.stationId}|${r.name}|${String(r.num).trim()}|${stk(r.stativ)}`, r.id); });
+    const seen = new Set();
+    const parsed = rows.slice(1).map((cols, rowIdx) => {
       const stationName = (cols[fieldIndexes.station] || '').trim();
       const station = stations.find((s) => s.id !== 'admin' && s.name.trim().toLowerCase() === stationName.toLowerCase());
       return {
@@ -1211,23 +1219,47 @@ export default function RelayDashboard() {
         lastCheck: fieldIndexes.lastCheck !== undefined ? (cols[fieldIndexes.lastCheck] || '').trim() : '',
         nextCheck: fieldIndexes.nextCheck !== undefined ? (cols[fieldIndexes.nextCheck] || '').trim() : '',
         note: fieldIndexes.note !== undefined ? (cols[fieldIndexes.note] || '').trim() : '',
+        clientId: stableClientId(`${fileKey}:${rowIdx}`),
       };
+    }).map((r) => {
+      if (!(r.name && r.num && r.stationId)) return r;
+      const k = `${r.stationId}|${r.name}|${r.num}|${stk(r.stativ)}`;
+      if (dbKey.has(k)) return { ...r, dupDb: dbKey.get(k) };
+      if (seen.has(k)) return { ...r, dupFile: true };
+      seen.add(k); return r;
     });
     setImportPreview({ rows: parsed }); setImportModalOpen(true);
   };
 
   const handleConfirmImport = async () => {
-    if (!importPreview) return;
-    const validRows = importPreview.rows.filter((r) => r.name && r.num && r.stationId);
+    if (!importPreview || importing) return;
+    const validRows = importPreview.rows.filter((r) => r.name && r.num && r.stationId && !r.dupDb && !r.dupFile);
     if (validRows.length === 0) return;
-    const toInsert = validRows.map((r) => ({
-      station_id: r.stationId, name: r.name, num: r.num,
-      stativ: r.stativ || null, last_check: r.lastCheck || null,
-      next_check: r.nextCheck || null, note: r.note || null,
-    }));
-    const { data } = await supabase.from('relays').insert(toInsert).select();
-    if (data) { setRelays((cur) => [...cur, ...data.map(toRelay)]); logActivity('create', 'relay', t('bulkImport.logLabel', data.length)); }
-    setImportModalOpen(false); setImportPreview(null);
+    setImporting(true);
+    try {
+      const toInsert = validRows.map((r) => ({
+        station_id: r.stationId, name: r.name, num: r.num,
+        stativ: r.stativ || null, last_check: r.lastCheck || null,
+        next_check: r.nextCheck || null, note: r.note || null, client_id: r.clientId,
+      }));
+      const { rows: saved, missing } = await insertRelaysOnce(toInsert);
+      let added = 0;
+      setRelays((cur) => {
+        const have = new Set(cur.map((r) => r.id));
+        const fresh = saved.filter((r) => !have.has(r.id)).map(toRelay);
+        added = fresh.length;
+        const next = fresh.length ? [...cur, ...fresh] : cur;
+        if (fresh.length) persistRelays(next);
+        return next;
+      });
+      if (added) logActivity('create', 'relay', t('bulkImport.logLabel', added));
+      if (missing > 0) {
+        pushToast(t('bulkImport.partial', saved.length, missing), 'error');
+        return; // oyna ochiq qoladi — qayta bosish xavfsiz
+      }
+      pushToast(t('bulkImport.done', saved.length), 'success');
+      setImportModalOpen(false); setImportPreview(null);
+    } finally { setImporting(false); }
   };
 
   const exportMonthlyPlanPDF = async () => {
@@ -1556,7 +1588,7 @@ export default function RelayDashboard() {
       <ImportModal
         t={t} importModalOpen={importModalOpen} setImportModalOpen={setImportModalOpen}
         importPreview={importPreview} setImportPreview={setImportPreview}
-        importValidRows={importValidRows} importInvalidCount={importInvalidCount}
+        importValidRows={importValidRows} importInvalidCount={importInvalidCount} importSkipCount={importSkipCount} importing={importing}
         handleConfirmImport={handleConfirmImport}
       />
       <EditStationModal
