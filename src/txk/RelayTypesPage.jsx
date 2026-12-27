@@ -217,8 +217,8 @@ function NormsTable({ t, types, counts, reloadTypes, pushToast }) {
         <p className="px-2 text-sm text-white/50">{t('types.normsStat', filledN, withRoles.length - filledN)}</p>
       </div>
       <div className="glass rounded-2xl overflow-x-auto">
-        <div className="grid min-w-[44rem] grid-cols-[1fr,5rem,repeat(3,11rem)] gap-3 px-4 py-2 text-[11px] uppercase tracking-wider text-white/40 border-b border-white/5">
-          <span>{t('txk.col.type')}</span>
+        <div className="grid w-max min-w-full grid-cols-[8.5rem,3rem,repeat(3,7.5rem)] sm:grid-cols-[minmax(10rem,1fr),5rem,repeat(3,11rem)] gap-2 sm:gap-3 px-2 sm:px-4 py-2 text-[11px] uppercase tracking-wider text-white/40 border-b border-white/5">
+          <span className="sticky left-0 z-10 bg-slate-900 -ml-2 pl-2 sm:static sm:ml-0 sm:pl-0 sm:bg-transparent">{t('txk.col.type')}</span>
           <span className="text-right">{t('types.relays')}</span>
           {TYPE_ROLES.map((r) => <span key={r}>{ROLE_SHORT[r]}</span>)}
         </div>
@@ -252,10 +252,10 @@ function NormsRow({ t, item, reloadTypes, pushToast }) {
       setTimeout(() => setState(''), 1500);
     } catch (e) { setState(''); pushToast(e.message || String(e), 'error'); }
   };
-  const numCls = 'w-11 rounded-md border border-white/10 bg-white/5 px-1 py-1 text-center text-sm text-white outline-none focus:border-amber-500/50';
+  const numCls = 'w-9 sm:w-11 rounded-md border border-white/10 bg-white/5 px-1 py-1 text-center text-sm text-white outline-none focus:border-amber-500/50';
   return (
-    <div className="grid min-w-[44rem] grid-cols-[1fr,5rem,repeat(3,11rem)] items-center gap-3 px-4 py-2 border-b border-white/5 hover:bg-white/5">
-      <p className="font-mono text-sm font-semibold text-white truncate">{item.type}
+    <div className="grid w-max min-w-full grid-cols-[8.5rem,3rem,repeat(3,7.5rem)] sm:grid-cols-[minmax(10rem,1fr),5rem,repeat(3,11rem)] items-center gap-2 sm:gap-3 px-2 sm:px-4 py-2 border-b border-white/5 hover:bg-white/5">
+      <p className="sticky left-0 z-10 -ml-2 self-stretch flex items-center bg-slate-900 pl-2 font-mono text-xs sm:text-sm font-semibold text-white break-all sm:static sm:ml-0 sm:pl-0 sm:bg-transparent sm:truncate">{item.type}
         {state === 'saving' && <span className="ml-2 font-sans text-[11px] text-white/40">…</span>}
         {state === 'saved' && <span className="ml-2 font-sans text-[11px] text-emerald-400">✓</span>}
       </p>
@@ -264,7 +264,7 @@ function NormsRow({ t, item, reloadTypes, pushToast }) {
         if (!roles.includes(r)) return <span key={r} className="text-sm text-white/25">—</span>;
         const v = Number(vals[r]) || 0; const h = Math.floor(v / 60); const m = v % 60;
         return (
-          <div key={r} className="flex items-center gap-1 text-xs text-white/45" onBlur={save}>
+          <div key={r} className="flex items-center gap-0.5 sm:gap-1 text-[11px] sm:text-xs text-white/45" onBlur={save}>
             <input type="number" min="0" inputMode="numeric" value={v ? h : ''} placeholder="0" onChange={(e) => setPart(r, e.target.value, m)} className={numCls} />
             {t('types.hShort')}
             <input type="number" min="0" max="59" inputMode="numeric" value={v ? m : ''} placeholder="0" onChange={(e) => setPart(r, h, e.target.value)} className={numCls} />
