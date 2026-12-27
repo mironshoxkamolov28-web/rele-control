@@ -6,6 +6,7 @@ import { supabase, fromRelay } from './supabase.js';
 import {
   getPendingQueue,
   removePendingItem,
+  updatePendingItem,
   clearPendingQueue,
   isTempId,
   decodePassword,
@@ -28,7 +29,48 @@ function notifySyncComplete(result) {
 
 // ── Pending queue'ni yuborish ─────────────────────────────────────────────────
 
-export async function syncPendingQueue() {
+/** Noyob belgi (UUID) — yangi rele uchun. */
+export function newClientId() {
+  try { if (crypto?.randomUUID) return crypto.randomUUID(); } catch {}
+  const b = Array.from({ length: 16 }, () => Math.floor(Math.random() * 256));
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = b.map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+
+/**
+ * Releni bir marta yozadi: client_id bo'yicha takror bo'lsa, yangisini yaratmaydi,
+ * bazadagisini qaytaradi. Javob kelmasa ham — bazada borligini tekshiradi.
+ * Qaytaradi: bazadagi qator yoki null (aniqlab bo'lmadi).
+ */
+export async function insertRelayOnce(row) {
+  const findExisting = async () => {
+    const { data } = await withTimeout(supabase.from('relays').select('*').eq('client_id', row.client_id).maybeSingle(), 15000);
+    return data || null;
+  };
+  try {
+    const { data, error } = await withTimeout(
+      supabase.from('relays').upsert(row, { onConflict: 'client_id', ignoreDuplicates: true }).select(), 20000);
+    if (!error && data?.length) return data[0];
+    if (!error) return await findExisting(); // allaqachon bor edi
+    console.warn('[sync] relay insert error:', error);
+  } catch (e) {
+    console.warn('[sync] relay insert no response:', e?.message);
+  }
+  try { return await findExisting(); } catch { return null; }
+}
+
+let _syncRunning = null;
+/** Navbatni yuborish — bir vaqtda faqat bittasi ishlaydi. */
+export function syncPendingQueue() {
+  if (_syncRunning) return _syncRunning;
+  _syncRunning = runSyncPendingQueue().finally(() => { _syncRunning = null; });
+  return _syncRunning;
+}
+
+async function runSyncPendingQueue() {
   const queue = getPendingQueue();
   if (queue.length === 0) return { synced: 0, failed: 0 };
 
@@ -80,14 +122,11 @@ async function syncRelayOp(item, tempIdMap) {
     // Temp ID bilan saqlangan — haqiqiy ID kerak
     const payload = { ...data };
     delete payload.id; // Supabase o'zi beradi
+    // Eski navbatdagi yozuvlarda belgi bo'lmasligi mumkin — beramiz va navbatda saqlaymiz
+    if (!payload.clientId) { payload.clientId = newClientId(); data.clientId = payload.clientId; updatePendingItem(item.id, data); }
 
-    const { data: inserted, error } = await supabase
-      .from('relays')
-      .insert(fromRelay(payload))
-      .select()
-      .single();
-
-    if (error) { console.warn('[sync] relay insert error:', error); return false; }
+    const inserted = await insertRelayOnce({ ...fromRelay(payload), client_id: payload.clientId });
+    if (!inserted) return false;
     // Temp ID → Real ID xaritasiga qo'shamiz
     if (data.id) tempIdMap[data.id] = inserted.id;
     return true;

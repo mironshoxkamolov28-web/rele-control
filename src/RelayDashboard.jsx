@@ -18,7 +18,7 @@ import {
   persistRelays, persistStations, persistUchastkalar, persistMexaniklar,
   encodePassword,
 } from './offlineStore.js';
-import { startAutoSync, stopAutoSync, syncPendingQueue, isOnline, onSyncComplete } from './syncManager.js';
+import { startAutoSync, stopAutoSync, syncPendingQueue, isOnline, onSyncComplete, insertRelayOnce, newClientId } from './syncManager.js';
 
 // Pages
 import LoadingScreen from './pages/LoadingScreen.jsx';
@@ -180,6 +180,8 @@ export default function RelayDashboard() {
     try { return localStorage.getItem('rc_public_url') || ''; } catch { return ''; }
   });
   const [publicUrlInput, setPublicUrlInput] = useState(publicUrl);
+  const [addingRelay, setAddingRelay] = useState(false);
+  const addClientIdRef = useRef(null);
 
   // ── Effects ───────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -857,32 +859,59 @@ export default function RelayDashboard() {
   };
 
   const handleAddRelay = async () => {
+    if (addingRelay) return; // javob kelguncha qayta bosish ishlamaydi
+    setAddingRelay(true);
+    try { await doAddRelay(); } finally { setAddingRelay(false); }
+  };
+
+  const doAddRelay = async () => {
     const fixedName = await confirmRelayName(newRelay.name);
     if (fixedName === null) return;
     if (fixedName !== newRelay.name) { newRelay.name = fixedName; setNewRelay((r) => ({ ...r, name: fixedName })); }
+    // Bazada shu stansiyada shu tur + raqam + stativ bormi?
+    const stk = (v) => String(v || '').toLowerCase().replace(/[^0-9a-zа-яё/]/gi, '');
+    const num = String(newRelay.num || '').trim();
+    if (num && !addClientIdRef.current) {
+      const same = relays.find((r) => r.stationId === newRelay.stationId && r.name === fixedName
+        && String(r.num || '').trim() === num && stk(r.stativ) === stk(newRelay.stativ));
+      if (same && !window.confirm(t('addRelay.dupConfirm', fixedName, num, same.id))) return;
+    }
+    // Shu forma uchun noyob belgi — qayta yuborilsa ham server ikkinchi marta yozmaydi
+    if (!addClientIdRef.current) addClientIdRef.current = newClientId();
+    const clientId = addClientIdRef.current;
+    const resetForm = () => {
+      addClientIdRef.current = null;
+      setIsDirty(false);
+      setNewRelay({ stationId: newRelay.stationId, name: '', num: '', stativ: '', lastCheck: '', nextCheck: '', note: '' });
+    };
     if (!isOnline()) {
       // Offline — temp ID bilan local'ga saqlaymiz
       const tempId = createTempId();
-      const tempRelay = { ...newRelay, id: tempId };
+      const tempRelay = { ...newRelay, id: tempId, clientId };
       applyLocalInsert(setRelays, tempRelay);
       setRelays((cur) => { persistRelays(cur); return cur; });
       addToPendingQueue({ id: createTempId(), table: 'relays', op: 'insert', data: tempRelay });
       setQrPreviewRelay(tempRelay);
-      setIsDirty(false);
-      setNewRelay({ stationId: newRelay.stationId, name: '', num: '', stativ: '', lastCheck: '', nextCheck: '', note: '' });
+      resetForm();
       pushToast(`Rele qo'shildi (offline — sinkronlanadi)`, 'success');
       return;
     }
-    const { data } = await supabase.from('relays').insert(fromRelay(newRelay)).select().single();
-    if (data) {
-      const added = toRelay(data);
-      applyLocalInsert(setRelays, added);
-      setRelays((cur) => { persistRelays(cur); return cur; });
-      setQrPreviewRelay(added);
-      logActivity('create', 'relay', `${added.name} (${added.num})`);
+    let data = null;
+    try {
+      data = await insertRelayOnce({ ...fromRelay(newRelay), client_id: clientId });
+    } catch {
+      data = null;
     }
-    setIsDirty(false);
-    setNewRelay({ stationId: newRelay.stationId, name: '', num: '', stativ: '', lastCheck: '', nextCheck: '', note: '' });
+    if (!data) {
+      // Javob kelmadi: forma saqlanadi, qayta bosish xavfsiz (bir xil belgi — ikki marta yozilmaydi)
+      pushToast(t('addRelay.netError'), 'error');
+      return;
+    }
+    const added = toRelay(data);
+    if (!relays.some((r) => r.id === added.id)) logActivity('create', 'relay', `${added.name} (${added.num})`);
+    setRelays((cur) => { const next = cur.some((r) => r.id === added.id) ? cur : [...cur, added]; persistRelays(next); return next; });
+    setQrPreviewRelay(added);
+    resetForm();
   };
 
   const handleAddStation = async () => {
@@ -1423,7 +1452,7 @@ export default function RelayDashboard() {
                   relayTypes={relayTypes} relayTypeIndex={relayTypeIndex} relayTypeCounts={relayTypeCounts}
                   t={t} newRelay={newRelay} setNewRelay={setNewRelay}
                   stations={stations} mexaniklar={mexaniklar}
-                  handleAddRelay={handleAddRelay} confirmDiscard={confirmDiscard}
+                  handleAddRelay={handleAddRelay} addingRelay={addingRelay} confirmDiscard={confirmDiscard}
                   setIsDirty={setIsDirty} setActiveNav={setActiveNav}
                 />
               )}

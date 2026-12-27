@@ -56,6 +56,12 @@ export function addToPendingQueue(operation) {
   savePendingQueue(queue);
 }
 
+/** Navbatdagi bitta yozuvning ma'lumotini yangilaydi (masalan, client_id qo'shilganda). */
+export function updatePendingItem(id, data) {
+  const queue = getPendingQueue().map((item) => (item.id === id ? { ...item, data } : item));
+  savePendingQueue(queue);
+}
+
 export function removePendingItem(id) {
   const queue = getPendingQueue().filter((item) => item.id !== id);
   savePendingQueue(queue);

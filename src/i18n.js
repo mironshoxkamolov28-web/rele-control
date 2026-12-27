@@ -221,6 +221,9 @@ export const translations = {
     'field.nextCheck': "Keyingi tekshiruv",
     'field.checkedBy': "Tekshirdi",
     'addRelay.submit': "Rele qo'shish",
+    'addRelay.saving': "Saqlanmoqda...",
+    'addRelay.netError': "Internet yomon — saqlanganini tekshirib bo'lmadi. Yana bir marta bosing: rele ikki marta yozilmaydi.",
+    'addRelay.dupConfirm': (name, num, id) => `Bu stansiyada ${name} №${num} shu stativda allaqachon bor (ID ${id}).\n\nBaribir yana qo'shilsinmi?`,
 
     'monthlyPlan.subtitle': "Muddati 30 kun ichida yetadigan relelar, stansiyalar bo'yicha",
     'monthlyPlan.empty': "Bu oy uchun tekshiruv talab qiladigan rele yo'q",
@@ -512,6 +515,9 @@ export const translations = {
     'field.nextCheck': "Следующая проверка",
     'field.checkedBy': "Проверил(и)",
     'addRelay.submit': "Добавить реле",
+    'addRelay.saving': "Сохранение...",
+    'addRelay.netError': "Плохой интернет — не удалось проверить сохранение. Нажмите ещё раз: реле не запишется дважды.",
+    'addRelay.dupConfirm': (name, num, id) => `На этой станции ${name} №${num} на этом стативе уже есть (ID ${id}).\n\nВсё равно добавить?`,
 
     'monthlyPlan.subtitle': "Реле со сроком проверки в течение 30 дней, по станциям",
     'monthlyPlan.empty': "На этот месяц нет реле, требующих проверки",
@@ -803,6 +809,9 @@ export const translations = {
     'field.nextCheck': "Next check",
     'field.checkedBy': "Checked by",
     'addRelay.submit': "Add relay",
+    'addRelay.saving': "Saving...",
+    'addRelay.netError': "Poor connection — could not confirm the save. Press again: the relay will not be added twice.",
+    'addRelay.dupConfirm': (name, num, id) => `${name} #${num} on this stativ already exists at this station (ID ${id}).\n\nAdd anyway?`,
 
     'monthlyPlan.subtitle': "Relays due within 30 days, by station",
     'monthlyPlan.empty': "No relays need checking this month",

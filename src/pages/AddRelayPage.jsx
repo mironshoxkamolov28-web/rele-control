@@ -3,7 +3,7 @@ import { MechanicSelect } from '../components';
 import RelayNameInput from '../txk/RelayNameInput.jsx';
 import { resolveType } from '../txk/relayTypes.js';
 
-export default function AddRelayPage({ relayTypes, relayTypeIndex, relayTypeCounts, t, newRelay, setNewRelay, stations, mexaniklar, handleAddRelay, confirmDiscard, setIsDirty, setActiveNav }) {
+export default function AddRelayPage({ relayTypes, relayTypeIndex, relayTypeCounts, t, newRelay, setNewRelay, stations, mexaniklar, handleAddRelay, addingRelay, confirmDiscard, setIsDirty, setActiveNav }) {
   return (
     <div className="glass rounded-2xl p-6 animate-slide-up max-w-3xl" onChange={() => setIsDirty(true)}>
       <h2 className="text-lg font-bold text-white">{t('addRelay.title')}</h2>
@@ -59,9 +59,9 @@ export default function AddRelayPage({ relayTypes, relayTypeIndex, relayTypeCoun
         <MechanicSelect mexaniklar={mexaniklar} value={newRelay.note} onChange={(v) => { setNewRelay({ ...newRelay, note: v }); setIsDirty(true); }} t={t} />
       </div>
       <div className="mt-5 flex gap-3">
-        <button onClick={handleAddRelay}
-          className="rounded-xl login-cta brand-grad px-6 py-3 text-sm font-bold text-white transition-all hover:shadow-lg hover:shadow-indigo-500/30 active:scale-[0.98]">
-          {t('addRelay.submit')}
+        <button onClick={handleAddRelay} disabled={addingRelay}
+          className="rounded-xl login-cta brand-grad px-6 py-3 text-sm font-bold text-white transition-all hover:shadow-lg hover:shadow-indigo-500/30 active:scale-[0.98] disabled:opacity-60 disabled:cursor-wait">
+          {addingRelay ? t('addRelay.saving') : t('addRelay.submit')}
         </button>
         <button onClick={() => { if (!confirmDiscard()) return; setIsDirty(false); setActiveNav('relays'); }}
           className="rounded-xl bg-white/10 px-6 py-3 text-sm font-medium text-white/50 transition hover:bg-white/20 hover:text-white">
