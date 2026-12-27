@@ -187,25 +187,29 @@ export default function RelayDashboard() {
     if (!m) return;
     const id = parseInt(m[1], 10);
     setPublicRelayLoading(true);
-    supabase
-      .from('relays')
-      .select('*, stations!station_id(name)')
-      .eq('id', id)
-      .single()
-      .then(({ data, error }) => {
-        if (data) {
-          const relay = toRelay(data);
-          relay.stationName = data.stations?.name || relay.stationId;
-          setPublicRelay({ ...relay, status: getRelayStatusFromDate(relay.nextCheck) });
-        } else {
-          setPublicRelayNotFound(true);
+    const fetchRelay = (rid) => supabase.from('relays').select('*, stations!station_id(name)').eq('id', rid).maybeSingle();
+    (async () => {
+      let { data } = await fetchRelay(id);
+      if (!data) {
+        // Takroriy nusxa o'chirilgan bo'lsa — uning QR'i qoldirilgan relega olib boradi
+        const { data: target } = await supabase.rpc('relay_redirect_target', { p_id: id });
+        if (target) {
+          ({ data } = await fetchRelay(target));
+          if (data) { try { window.history.replaceState(null, '', `/relay/${target}`); } catch {} }
         }
-        setPublicRelayLoading(false);
-      })
-      .catch(() => {
+      }
+      if (data) {
+        const relay = toRelay(data);
+        relay.stationName = data.stations?.name || relay.stationId;
+        setPublicRelay({ ...relay, status: getRelayStatusFromDate(relay.nextCheck) });
+      } else {
         setPublicRelayNotFound(true);
-        setPublicRelayLoading(false);
-      });
+      }
+      setPublicRelayLoading(false);
+    })().catch(() => {
+      setPublicRelayNotFound(true);
+      setPublicRelayLoading(false);
+    });
   }, []);
 
   useEffect(() => {
