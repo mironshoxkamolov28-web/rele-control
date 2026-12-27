@@ -143,3 +143,85 @@ export async function printWorkPlanPDF({ year, month, typesOrdered, workers, qua
   doc.text(`ШНС: ____________ ${shns || ''}`, M + numW, Math.min(y, PAGE_H - M));
   doc.save(`Иш-режаси-${year}-${String(month).padStart(2, '0')}.pdf`);
 }
+
+/**
+ * Qo'lda tuzilgan ПЛАН (qog'ozdagi shakl): ustunlarda muddat guruhlari (ГОД, 3х, 5-ти, 10\15, Блоки),
+ * har bir ustunda stansiya nomi va uning rele turlari/sonlari.
+ * opts: { year, month, items: [{station_id, relay_type, quantity, grp}], groups, groupLabels, stationName(id), approver, workshop }
+ */
+export async function printStationPlanPDF({ year, month, items, groups, groupLabels, stationName, approver, workshop }) {
+  const doc = await newDoc();
+  // Har bir ustun uchun qatorlar ro'yxati: { kind: 'st' | 'row', text, qty }
+  const cols = groups.map((g) => {
+    const bySt = new Map();
+    items.filter((x) => (groups.includes(x.grp) ? x.grp : groups[0]) === g).forEach((x) => {
+      if (!bySt.has(x.station_id)) bySt.set(x.station_id, []);
+      bySt.get(x.station_id).push(x);
+    });
+    const lines = [];
+    [...bySt.entries()].sort((a, b) => String(stationName(a[0])).localeCompare(String(stationName(b[0])))).forEach(([sid, rows]) => {
+      lines.push({ kind: 'st', text: stationName(sid) });
+      rows.sort((a, b) => b.quantity - a.quantity || a.relay_type.localeCompare(b.relay_type))
+        .forEach((r) => lines.push({ kind: 'row', text: r.relay_type, qty: r.quantity }));
+    });
+    return lines;
+  });
+
+  const colW = (PAGE_W - 2 * M) / groups.length;
+  const qtyW = 11; const rowH = 6; const headH = 8;
+  const titleBlock = () => {
+    doc.setFont('Roboto', 'normal'); doc.setFontSize(10);
+    doc.text(`УТВЕРЖДАЮ ${approver.title || ''}: ____________ ${approver.name || ''}`, PAGE_W - M, M + 4, { align: 'right' });
+    doc.setFont('Roboto', 'bold'); doc.setFontSize(14);
+    doc.text(`П Л А Н   на ${RU_MONTHS[month - 1]} ${year} г.${workshop ? `  (цех ${workshop})` : ''}`, PAGE_W / 2, M + 13, { align: 'center' });
+  };
+  let y;
+  const header = () => {
+    doc.setFont('Roboto', 'bold'); doc.setFontSize(10);
+    groups.forEach((g, i) => {
+      const x = M + i * colW;
+      doc.rect(x, y, colW, headH);
+      doc.text(groupLabels[g], x + colW / 2, y + 5.5, { align: 'center' });
+    });
+    y += headH;
+  };
+  titleBlock(); y = M + 18; header();
+  const maxLines = Math.max(1, ...cols.map((c) => c.length));
+  const perPage = () => Math.floor((PAGE_H - M - y) / rowH);
+  let i = 0;
+  while (i < maxLines) {
+    const n = Math.max(1, perPage());
+    for (let k = 0; k < n && i < maxLines; k++, i++) {
+      groups.forEach((g, ci) => {
+        const x = M + ci * colW;
+        doc.rect(x, y, colW - qtyW, rowH); doc.rect(x + colW - qtyW, y, qtyW, rowH);
+        const ln = cols[ci][i];
+        if (!ln) return;
+        if (ln.kind === 'st') {
+          doc.setFont('Roboto', 'bold'); doc.setFontSize(9);
+          doc.text(fit(doc, ln.text, colW - 3), x + 1.5, y + 4.2);
+        } else {
+          doc.setFont('Roboto', 'normal'); doc.setFontSize(9);
+          doc.text(fit(doc, ln.text, colW - qtyW - 3), x + 3, y + 4.2);
+          doc.setFont('Roboto', 'bold');
+          doc.text(String(ln.qty), x + colW - qtyW / 2, y + 4.2, { align: 'center' });
+        }
+      });
+      y += rowH;
+    }
+    if (i < maxLines) { doc.addPage(); y = M; header(); }
+  }
+  // Jami
+  if (y + rowH > PAGE_H - M) { doc.addPage(); y = M; }
+  doc.setFont('Roboto', 'bold'); doc.setFontSize(9);
+  groups.forEach((g, ci) => {
+    const x = M + ci * colW;
+    const sum = cols[ci].reduce((s, l) => s + (l.qty || 0), 0);
+    doc.rect(x, y, colW - qtyW, rowH); doc.rect(x + colW - qtyW, y, qtyW, rowH);
+    doc.text('Итого', x + 1.5, y + 4.2);
+    if (sum) doc.text(String(sum), x + colW - qtyW / 2, y + 4.2, { align: 'center' });
+  });
+  y += rowH + 3;
+  doc.text(`Всего: ${items.reduce((s, x) => s + x.quantity, 0)}`, M, y + 4);
+  doc.save(`plan-${year}-${String(month).padStart(2, '0')}-stansiyalar.pdf`);
+}

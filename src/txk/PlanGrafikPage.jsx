@@ -8,8 +8,10 @@ import {
   fetchPlans, fetchPlanData, generatePlan, setPlanStatus, adjustItem, setQuota,
   summarizePlan, splitEvenly, todayISO, errorCode, isMissingTable,
   typePeriodGroups, PERIOD_GROUPS, PERIOD_LABELS, isPlombir, txkType,
+  setStationItem, createManualPlan, STATION_GROUPS, STATION_GROUP_LABELS,
 } from './api.js';
-import { printPlanPDF, printWorkPlanPDF } from './pdf.js';
+import { printPlanPDF, printWorkPlanPDF, printStationPlanPDF } from './pdf.js';
+import StationPlanView from './StationPlanView.jsx';
 import WorkPlanMatrix from './WorkPlanMatrix.jsx';
 import { isTypeFilled, buildTypeIndex, resolveType } from './relayTypes.js';
 import RelayNameInput from './RelayNameInput.jsx';
@@ -26,7 +28,10 @@ function nextMonthStart(ym) {
   return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
 }
 function readApprover() {
-  try { return { title: 'ШЧГ-7', name: '', shns: '', ...JSON.parse(localStorage.getItem('rc_txk_pdf_signers') || '{}') }; } catch { return { title: 'ШЧГ-7', name: '', shns: '' }; }
+  try {
+    const v = { title: 'ШЧГ-7', name: '', shns: '', ...JSON.parse(localStorage.getItem('rc_txk_pdf_signers') || '{}') };
+    return { ...v, name: v.name || 'Авезов З.А.' };
+  } catch { return { title: 'ШЧГ-7', name: 'Авезов З.А.', shns: '' }; }
 }
 function lastDayOfMonth(ym) {
   const [y, m] = ym.split('-').map(Number);
@@ -36,7 +41,7 @@ function lastDayOfMonth(ym) {
 const SEXES = ['kip-smb', 'grzamena'];
 const WORKSHOP_PDF = { 'kip-smb': 'КИП СМБ', grzamena: 'ГР ЗАМЕНА' };
 
-export default function PlanGrafikPage({ t, lang, relays, mexaniklar: allMexaniklar, relayTypes = [], pushToast, getStationName }) {
+export default function PlanGrafikPage({ t, lang, relays, stations = [], mexaniklar: allMexaniklar, relayTypes = [], pushToast, getStationName }) {
   const [sex, setSexState] = useState(() => { try { return localStorage.getItem('rc_plan_sex') || 'kip-smb'; } catch { return 'kip-smb'; } });
   const setSex = (v) => { setSexState(v); try { localStorage.setItem('rc_plan_sex', v); } catch {} };
   // Faqat shu sex ishchilari (ism/lavozimni aniqlash uchun esa hammasi kerak)
@@ -45,7 +50,7 @@ export default function PlanGrafikPage({ t, lang, relays, mexaniklar: allMexanik
   const typeIndex = useMemo(() => buildTypeIndex(relayTypes), [relayTypes]);
   const [month, setMonth] = useState(defaultMonth);
   const [plans, setPlans] = useState([]);
-  const [data, setData] = useState({ items: [], quotas: [], jobs: [] });
+  const [data, setData] = useState({ items: [], quotas: [], jobs: [], stationItems: [] });
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -71,7 +76,19 @@ export default function PlanGrafikPage({ t, lang, relays, mexaniklar: allMexanik
   const isExcludedStation = useCallback((id) => /(kip|zamena)/i.test(`${id} ${getStationName(id)}`), [getStationName]);
   const typeGroups = useMemo(() => typePeriodGroups(relays, nextMonthStart(month), txkType, isExcludedStation),
     [relays, month, isExcludedStation]);
+  // Kartadagi muddat bo'yicha ustun (qo'lda reja uchun ham boshlang'ich taklif)
+  const cardGroup = useCallback((type) => {
+    const c = cardOf.get(type);
+    if (c?.period_mode === 'location') return '10_15';
+    if (c?.period_mode === 'fixed' && c.period_years) {
+      const y = Number(c.period_years);
+      return y < 2 ? 'god' : y < 4 ? '3x' : y < 7.5 ? '5' : '10_15';
+    }
+    return 'god';
+  }, [cardOf]);
+  const itemGrp = useMemo(() => Object.fromEntries((data.items || []).filter((i) => i.grp).map((i) => [i.relay_type, i.grp === 'blok' ? 'other' : i.grp])), [data.items]);
   const groupOf = useCallback((type) => {
+    if (itemGrp[type]) return itemGrp[type];
     const c = cardOf.get(type);
     if (c?.period_mode === 'location') return '10_15';
     if (c?.period_mode === 'fixed' && c.period_years) {
@@ -79,7 +96,7 @@ export default function PlanGrafikPage({ t, lang, relays, mexaniklar: allMexanik
       return y < 2 ? 'god' : y < 4 ? '3x' : y < 7.5 ? '5' : '10_15';
     }
     return typeGroups[type] || 'other';
-  }, [cardOf, typeGroups]);
+  }, [cardOf, typeGroups, itemGrp]);
   const orderedTypes = useMemo(() => [...summary.types].sort((a, b) =>
     PERIOD_GROUPS.indexOf(groupOf(a.type)) - PERIOD_GROUPS.indexOf(groupOf(b.type)) || b.required - a.required || a.type.localeCompare(b.type)),
   [summary, groupOf]);
@@ -107,7 +124,7 @@ export default function PlanGrafikPage({ t, lang, relays, mexaniklar: allMexanik
       const ps = await fetchPlans();
       setPlans(ps); setMissing(false);
       const p = ps.find((x) => x.year === year && x.month === mon && (x.sex || 'kip-smb') === sex);
-      setData(p ? await fetchPlanData(p.id) : { items: [], quotas: [], jobs: [] });
+      setData(p ? await fetchPlanData(p.id) : { items: [], quotas: [], jobs: [], stationItems: [] });
     } catch (e) {
       if (isMissingTable(e)) setMissing(true); else showError(e);
     } finally {
@@ -116,6 +133,7 @@ export default function PlanGrafikPage({ t, lang, relays, mexaniklar: allMexanik
   }, [year, mon, sex]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (plan?.manual) setTab('stations'); }, [plan?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = async (fn, okMsg) => {
     setBusy(true);
@@ -173,7 +191,10 @@ export default function PlanGrafikPage({ t, lang, relays, mexaniklar: allMexanik
   const printOfficial = async (kind, signers) => {
     try { localStorage.setItem('rc_txk_pdf_signers', JSON.stringify(signers)); } catch {}
     setSignersOpen(null);
-    if (kind === 'plan') {
+    if (kind === 'stations') {
+      await printStationPlanPDF({ year, month: mon, items: data.stationItems || [], groups: STATION_GROUPS, groupLabels: STATION_GROUP_LABELS,
+        stationName: getStationName, approver: signers, workshop: WORKSHOP_PDF[sex] });
+    } else if (kind === 'plan') {
       await printPlanPDF({ year, month: mon, types: orderedTypes, groupOf, stationName: getStationName, approver: signers, workshop: WORKSHOP_PDF[sex] });
     } else {
       const typesOrdered = orderedTypes.filter((x) => x.assigned > 0).map((x) => x.type);
@@ -265,16 +286,21 @@ export default function PlanGrafikPage({ t, lang, relays, mexaniklar: allMexanik
           <p className="text-lg font-semibold text-white/70">{t('txk.plan.none')}</p>
           <p className="text-sm text-white/40 max-w-lg mx-auto">{t('txk.plan.noneHint')}</p>
           <OverdueToggle t={t} value={includeOverdue} onChange={setIncludeOverdue} />
-          <button disabled={busy} className={btnPrimary} onClick={() => run(() => generatePlan(year, mon, includeOverdue, sex), genMsg)}>
-            {t('txk.plan.generate')}
-          </button>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button disabled={busy} className={btnPrimary} onClick={() => run(() => createManualPlan(year, mon, sex), t('sp.created'))}>
+              ✍ {t('sp.createManual')}
+            </button>
+            <button disabled={busy} className={btnGhost} onClick={() => run(() => generatePlan(year, mon, includeOverdue, sex), genMsg)}>
+              {t('txk.plan.generate')}
+            </button>
+          </div>
         </div>
       ) : (
         <>
           {/* ── Yorliqlar va barcha amallar bitta qatorda ── */}
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex overflow-x-auto rounded-2xl bg-white/5 p-1">
-              {[['plan', t('txk.tab.plan'), summary.types.length], ['matrix', t('txk.tab.matrix')], ['workers', t('txk.tab.workers'), summary.workers.length], ['jobs', t('txk.tab.jobs'), data.jobs.length], ['stats', t('txk.stats.title')]].map(([k, label, n]) => (
+              {[['stations', t('sp.tab'), (data.stationItems || []).length], ['plan', t('txk.tab.plan'), summary.types.length], ['matrix', t('txk.tab.matrix')], ['workers', t('txk.tab.workers'), summary.workers.length], ['jobs', t('txk.tab.jobs'), data.jobs.length], ['stats', t('txk.stats.title')]].map(([k, label, n]) => (
                 <button key={k} onClick={() => setTab(k)}
                   className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-bold transition ${tab === k ? 'bg-indigo-500 text-white shadow' : 'text-white/60 hover:text-white'}`}>
                   {label}{n != null && <span className={`ml-1.5 text-xs font-semibold ${tab === k ? 'text-white/80' : 'text-white/40'}`}>{n}</span>}
@@ -290,7 +316,7 @@ export default function PlanGrafikPage({ t, lang, relays, mexaniklar: allMexanik
                 <button onClick={exportExcel} className={`${tbBtn} text-emerald-400`}>📊 {t('txk.export.excel')}</button>
               </>}
               {plan.status !== 'closed' && <button disabled={busy} className={tbBtn} onClick={() => setAdjustTarget({ type: '', adjust: 0, isNew: true })}>＋ {t('txk.plan.addType')}</button>}
-              <PlanMenu t={t} busy={busy} plan={plan} hasQuotas={data.quotas.length > 0} includeOverdue={includeOverdue} setIncludeOverdue={setIncludeOverdue}
+              <PlanMenu t={t} busy={busy} plan={plan} manual={!!plan.manual} hasQuotas={data.quotas.length > 0} includeOverdue={includeOverdue} setIncludeOverdue={setIncludeOverdue}
                 onRegenerate={() => run(() => generatePlan(year, mon, includeOverdue, sex), genMsg)}
                 onStatus={(st, msg) => run(() => setPlanStatus(plan.id, st), msg ? t(msg) : undefined)} />
             </div>
@@ -303,6 +329,12 @@ export default function PlanGrafikPage({ t, lang, relays, mexaniklar: allMexanik
             {plan.status === 'closed' && t('txk.plan.closedHint')}
           </p>
 
+          {tab === 'stations' && (
+            <StationPlanView t={t} items={data.stationItems || []} stations={stations} relayTypes={relayTypes} typeIndex={typeIndex}
+              groupOfType={cardGroup} getStationName={getStationName} editable={plan.status !== 'closed'} busy={busy}
+              onSet={async (sid, type, qty, grp) => (await run(() => setStationItem(plan.id, sid, type, qty, grp))) !== undefined}
+              onPrint={() => setSignersOpen('stations')} />
+          )}
           {tab === 'matrix' && (
             <WorkPlanMatrix t={t} types={orderedTypes.filter((x) => x.required > 0 || x.assigned > 0)} groupOf={groupOf}
               mexaniklar={assignableMexaniklar} quotas={data.quotas} summary={summary} editable={plan.status === 'approved'}
@@ -639,7 +671,7 @@ function SignersModal({ t, kind, onClose, onPrint }) {
   return (
     <Modal isOpen onClose={onClose} maxWidth="max-w-md">
       <form className="glass rounded-2xl p-6 space-y-4" onSubmit={(e) => { e.preventDefault(); onPrint(kind, v); }}>
-        <h3 className="text-lg font-bold text-white">{kind === 'plan' ? 'PDF: ПЛАН' : 'PDF: Иш режаси'}</h3>
+        <h3 className="text-lg font-bold text-white">{kind === 'work' ? 'PDF: Иш режаси' : 'PDF: ПЛАН'}</h3>
         <div className="grid grid-cols-[7rem,1fr] gap-2">
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-white/60">{t('txk.pdf.approverTitle')}</label>
@@ -794,7 +826,7 @@ function HeroRing({ percent, label }) {
 }
 
 /** Kam ishlatiladigan amallar: qayta tuzish, qoralamaga qaytarish, yopish / qayta ochish. */
-function PlanMenu({ t, busy, plan, hasQuotas, includeOverdue, setIncludeOverdue, onRegenerate, onStatus }) {
+function PlanMenu({ t, busy, plan, manual, hasQuotas, includeOverdue, setIncludeOverdue, onRegenerate, onStatus }) {
   const [open, setOpen] = useState(false);
   const item = 'block w-full rounded-lg px-3 py-2 text-left text-sm text-white/80 hover:bg-white/10 disabled:opacity-50';
   return (
@@ -805,7 +837,7 @@ function PlanMenu({ t, busy, plan, hasQuotas, includeOverdue, setIncludeOverdue,
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
           <div className="glass absolute right-0 z-40 mt-2 w-72 space-y-1 rounded-2xl p-2 shadow-xl">
-            {plan.status !== 'closed' && (
+            {plan.status !== 'closed' && !manual && (
               <div className="rounded-xl bg-white/5 p-2">
                 <OverdueToggle t={t} value={includeOverdue} onChange={setIncludeOverdue} compact />
                 <button disabled={busy} className={item} title={t('txk.plan.regenerateHint')} onClick={() => { setOpen(false); onRegenerate(); }}>↻ {t('txk.plan.regenerate')}</button>

@@ -203,17 +203,25 @@ export async function fetchPlans() {
 }
 
 export async function fetchPlanData(planId) {
-  const [items, quotas, jobs] = await Promise.all([
+  const [items, quotas, jobs, stationItems] = await Promise.all([
     selectAll('txk_plan_items', (q) => q.eq('plan_id', planId)),
     selectAll('txk_quotas', (q) => q.eq('plan_id', planId)),
     selectAll('txk_jobs', (q) => q.eq('plan_id', planId)),
+    selectAll('txk_plan_station_items', (q) => q.eq('plan_id', planId)).catch(() => []),
   ]);
-  return { items, quotas, jobs };
+  return { items, quotas, jobs, stationItems };
 }
 
 export const generatePlan = (year, month, includeOverdue = false, sex = 'kip-smb') => rpc('txk_generate_plan', { p_year: year, p_month: month, p_include_overdue: includeOverdue, p_sex: sex });
 /** Ta'tilga chiqqan ishchining bajarilmagan qoldig'ini shu sex/lavozimdagilarga o'tkazadi. */
 export const transferLeave = (mexanikId) => rpc('txk_transfer_leave', { p_mexanik_id: mexanikId });
+/** Qo'lda reja: stansiya × tur × soni (0 → o'chirish). */
+export const setStationItem = (planId, stationId, relayType, quantity, grp) =>
+  rpc('txk_plan_station_set', { p_plan_id: planId, p_station_id: stationId, p_relay_type: relayType, p_quantity: quantity, p_grp: grp });
+export const createManualPlan = (year, month, sex) => rpc('txk_create_manual_plan', { p_year: year, p_month: month, p_sex: sex });
+/** Qog'ozdagi "ПЛАН" ustunlari. */
+export const STATION_GROUPS = ['god', '3x', '5', '10_15', 'blok'];
+export const STATION_GROUP_LABELS = { god: 'ГОД', '3x': '3х', 5: '5-ти', '10_15': '10\\15', blok: 'Блоки' };
 export const setPlanStatus = (planId, status) => rpc('txk_set_plan_status', { p_plan_id: planId, p_status: status });
 export const adjustItem = (planId, relayType, adjust, reason) => rpc('txk_adjust_item', { p_plan_id: planId, p_relay_type: relayType, p_adjust: adjust, p_reason: reason || null });
 export const setQuota = (planId, mexanikId, relayType, quantity, due) => rpc('txk_set_quota', { p_plan_id: planId, p_mexanik_id: mexanikId, p_relay_type: relayType, p_quantity: quantity, p_due: due || null });
