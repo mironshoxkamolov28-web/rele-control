@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { Modal } from '../components';
-import { TYPE_ROLES, TOIFALAR, PERIOD_OPTIONS, saveRelayType, bulkUpdateTypes, parseSpecsText, canonRaw, periodLabel, periodOptionOf, periodPatch, isTypeFilled, mergeTypes, similarTypes, normsTotal, fmtDuration } from './relayTypes.js';
+import { TYPE_ROLES, TOIFALAR, PERIOD_OPTIONS, saveRelayType, bulkUpdateTypes, parseSpecsText, canonRaw, periodLabel, periodOptionOf, periodPatch, isTypeFilled, mergeTypes, similarTypes, normsTotal, fmtDuration, cleanNorms } from './relayTypes.js';
 import { inputCls, btnPrimary, btnGhost } from './components.jsx';
 
 const PAGE = 60;
@@ -25,6 +25,7 @@ export default function RelayTypesPage({ t, types, reloadTypes, relays, mexanikl
   const [selected, setSelected] = useState(() => new Set());
   const [openType, setOpenType] = useState(null);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [tab, setTab] = useState('cards');
 
   const counts = useMemo(() => {
     const c = {};
@@ -81,6 +82,15 @@ export default function RelayTypesPage({ t, types, reloadTypes, relays, mexanikl
         <h2 className="text-2xl font-black text-white">{t('nav.relayTypes')}</h2>
         <p className="text-sm text-white/40 mt-1">{t('types.subtitle', types.length, filledCount)}</p>
       </div>
+
+      <div className="flex gap-1 rounded-xl bg-white/5 p-1 w-fit">
+        {[['cards', t('types.tabCards')], ['norms', t('types.tabNorms')]].map(([k, label]) => (
+          <button key={k} onClick={() => setTab(k)}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === k ? 'bg-amber-500 text-black' : 'text-white/60 hover:text-white'}`}>{label}</button>
+        ))}
+      </div>
+
+      {tab === 'norms' ? <NormsTable t={t} types={types} counts={counts} reloadTypes={reloadTypes} pushToast={pushToast} /> : (<>
 
       <div className="glass rounded-2xl p-3 flex flex-col gap-2 lg:flex-row lg:items-center">
         <input value={search} onChange={(e) => { setSearch(e.target.value); setLimit(PAGE); }} placeholder={t('types.search')} className={`${inputCls} lg:max-w-sm`} />
@@ -176,6 +186,92 @@ export default function RelayTypesPage({ t, types, reloadTypes, relays, mexanikl
             } catch (e) { pushToast(e.message || String(e), 'error'); }
           }} />
       )}
+      </>)}
+    </div>
+  );
+}
+
+/** "Ta'mirlash vaqti" bo'limi: barcha turlar bo'yicha me'yoriy vaqt jadvali (faqat ma'lumot uchun). */
+function NormsTable({ t, types, counts, reloadTypes, pushToast }) {
+  const [search, setSearch] = useState('');
+  const [onlyEmpty, setOnlyEmpty] = useState(false);
+  const [limit, setLimit] = useState(PAGE);
+  const withRoles = types.filter((x) => x.roles?.length);
+  const filledN = withRoles.filter((x) => normsTotal(x.norms) > 0).length;
+  const list = useMemo(() => {
+    const q = canonRaw(search).replace(/[-./]/g, '');
+    return types
+      .filter((x) => !q || x.type.replace(/[-./]/g, '').includes(q) || (x.aliases || []).some((a) => canonRaw(a).replace(/[-./]/g, '').includes(q)))
+      .filter((x) => !onlyEmpty || (x.roles?.length && !(normsTotal(x.norms) > 0)))
+      .map((x) => ({ ...x, count: counts[x.type] || 0 }))
+      .sort((a, b) => b.count - a.count || a.type.localeCompare(b.type));
+  }, [types, search, onlyEmpty, counts]);
+  return (
+    <div className="space-y-4">
+      <div className="glass rounded-2xl p-3 flex flex-col gap-2 lg:flex-row lg:items-center">
+        <input value={search} onChange={(e) => { setSearch(e.target.value); setLimit(PAGE); }} placeholder={t('types.search')} className={`${inputCls} lg:max-w-sm`} />
+        <label className="flex items-center gap-2 text-sm text-white/60 px-2">
+          <input type="checkbox" checked={onlyEmpty} onChange={(e) => setOnlyEmpty(e.target.checked)} /> {t('types.normsOnlyEmpty')}
+        </label>
+        <div className="flex-1" />
+        <p className="px-2 text-sm text-white/50">{t('types.normsStat', filledN, withRoles.length - filledN)}</p>
+      </div>
+      <div className="glass rounded-2xl overflow-x-auto">
+        <div className="grid min-w-[44rem] grid-cols-[1fr,5rem,repeat(3,11rem)] gap-3 px-4 py-2 text-[11px] uppercase tracking-wider text-white/40 border-b border-white/5">
+          <span>{t('txk.col.type')}</span>
+          <span className="text-right">{t('types.relays')}</span>
+          {TYPE_ROLES.map((r) => <span key={r}>{ROLE_SHORT[r]}</span>)}
+        </div>
+        {list.length === 0 && <div className="p-10 text-center text-white/40">{t('common.noSearchResults')}</div>}
+        {list.slice(0, limit).map((x) => <NormsRow key={x.type} t={t} item={x} reloadTypes={reloadTypes} pushToast={pushToast} />)}
+        {list.length > limit && (
+          <button onClick={() => setLimit((l) => l + PAGE)} className="w-full py-3 text-sm text-amber-400 hover:bg-white/5">
+            + {Math.min(PAGE, list.length - limit)} ({list.length - limit})
+          </button>
+        )}
+      </div>
+      <p className="text-[11px] text-white/40">ℹ {t('types.normsHint')}</p>
+    </div>
+  );
+}
+
+function NormsRow({ t, item, reloadTypes, pushToast }) {
+  const roles = item.roles || [];
+  const [vals, setVals] = useState(() => ({ ...(item.norms || {}) }));
+  const [state, setState] = useState('');
+  useEffect(() => { setVals({ ...(item.norms || {}) }); }, [item.norms]);
+  const setPart = (r, h, m) => setVals((v) => ({ ...v, [r]: Math.max(0, parseInt(h, 10) || 0) * 60 + Math.min(59, Math.max(0, parseInt(m, 10) || 0)) }));
+  const save = async () => {
+    const next = cleanNorms(vals, roles);
+    const prev = cleanNorms(item.norms || {}, roles);
+    if (JSON.stringify(next) === JSON.stringify(prev)) return;
+    setState('saving');
+    try {
+      await bulkUpdateTypes([item.type], { norms: next });
+      setState('saved'); reloadTypes();
+      setTimeout(() => setState(''), 1500);
+    } catch (e) { setState(''); pushToast(e.message || String(e), 'error'); }
+  };
+  const numCls = 'w-11 rounded-md border border-white/10 bg-white/5 px-1 py-1 text-center text-sm text-white outline-none focus:border-amber-500/50';
+  return (
+    <div className="grid min-w-[44rem] grid-cols-[1fr,5rem,repeat(3,11rem)] items-center gap-3 px-4 py-2 border-b border-white/5 hover:bg-white/5">
+      <p className="font-mono text-sm font-semibold text-white truncate">{item.type}
+        {state === 'saving' && <span className="ml-2 font-sans text-[11px] text-white/40">…</span>}
+        {state === 'saved' && <span className="ml-2 font-sans text-[11px] text-emerald-400">✓</span>}
+      </p>
+      <span className="text-right text-sm text-white/70">{item.count}</span>
+      {TYPE_ROLES.map((r) => {
+        if (!roles.includes(r)) return <span key={r} className="text-sm text-white/25">—</span>;
+        const v = Number(vals[r]) || 0; const h = Math.floor(v / 60); const m = v % 60;
+        return (
+          <div key={r} className="flex items-center gap-1 text-xs text-white/45" onBlur={save}>
+            <input type="number" min="0" inputMode="numeric" value={v ? h : ''} placeholder="0" onChange={(e) => setPart(r, e.target.value, m)} className={numCls} />
+            {t('types.hShort')}
+            <input type="number" min="0" max="59" inputMode="numeric" value={v ? m : ''} placeholder="0" onChange={(e) => setPart(r, h, e.target.value)} className={numCls} />
+            {t('types.mShort')}
+          </div>
+        );
+      })}
     </div>
   );
 }
