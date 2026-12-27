@@ -48,6 +48,10 @@ export default function WorkPlanMatrix({ t, types, groupOf, mexaniklar, quotas, 
   }, [values, initial]);
 
   const doneOf = (w, type) => summary.workers.find((x) => x.id === w)?.byType[type]?.done || 0;
+  const workerTotal = (w) => types.reduce((s, x) => s + num(values[key(w, x.type)]), 0);
+  const workerDone = (w) => types.reduce((s, x) => s + doneOf(w, x.type), 0);
+  const sumTypes = (f) => types.reduce((s, x) => s + (f(x) || 0), 0);
+  const totalCell = 'sticky right-0 z-10 bg-slate-900 border-l-2 border-l-indigo-500/40 border-y border-white/5 px-2 text-center min-w-[3rem]';
   const cls = (have, need) => (have === need ? 'text-emerald-400' : have < need ? 'text-amber-400' : 'text-orange-400');
 
   let prevGroup = null;
@@ -91,6 +95,7 @@ export default function WorkPlanMatrix({ t, types, groupOf, mexaniklar, quotas, 
                   </th>
                 );
               })}
+              <th className="sticky right-0 z-30 bg-slate-900 border-b border-l-2 border-l-indigo-500/40 border-white/10 px-2 pb-1 align-bottom text-[11px] font-bold text-indigo-400">{t('txk.matrix.total')}</th>
             </tr>
           </thead>
           <tbody>
@@ -104,6 +109,7 @@ export default function WorkPlanMatrix({ t, types, groupOf, mexaniklar, quotas, 
                       {role ? t(`txk.role.${role}`) : t('txk.role.unset')}
                     </td>
                     <td colSpan={types.length} />
+                    <td className="sticky right-0 z-10 bg-slate-900 border-l-2 border-l-indigo-500/40" />
                   </tr>
                 ),
                 <tr key={m.id} className="group hover:bg-indigo-500/[0.07]">
@@ -126,20 +132,39 @@ export default function WorkPlanMatrix({ t, types, groupOf, mexaniklar, quotas, 
                       </td>
                     );
                   })}
+                  {(() => {
+                    const tot = workerTotal(m.id);
+                    const dn = workerDone(m.id);
+                    return (
+                      <td className={`${totalCell} py-1 group-hover:bg-indigo-500/25`}>
+                        <span className="block text-xs sm:text-sm font-bold text-white">{tot || ''}</span>
+                        {dn > 0 && <span className="block -mt-0.5 text-[9px] text-emerald-400">✓{dn}</span>}
+                      </td>
+                    );
+                  })()}
                 </tr>,
               ];
             })}
           </tbody>
           <tfoot className="sticky bottom-0 z-20 bg-slate-900 shadow-[0_-2px_6px_rgba(0,0,0,0.08)]">
-            {[
-              ['txk.stats.required', (x) => <span className="text-white">{x.required}</span>],
-              ['txk.matrix.repairTotal', (x) => <span className={totals[x.type]?.repair ? cls(totals[x.type].repair, x.required) : 'text-white/25'}>{totals[x.type]?.repair || '–'}</span>],
-              ['txk.matrix.plombirTotal', (x) => <span className={cls(totals[x.type]?.plombir || 0, x.required)}>{totals[x.type]?.plombir || 0}</span>],
-              ['txk.matrix.closedTotal', (x) => <span className="text-emerald-400">{x.done || ''}</span>],
-            ].map(([label, render], i) => (
+            {(() => {
+              const req = sumTypes((x) => x.required);
+              const rep = sumTypes((x) => totals[x.type]?.repair);
+              const plo = sumTypes((x) => totals[x.type]?.plombir);
+              const dn = sumTypes((x) => x.done);
+              return [
+                ['txk.stats.required', (x) => <span className="text-white">{x.required}</span>, <span className="text-white">{req}</span>],
+                ['txk.matrix.repairTotal', (x) => <span className={totals[x.type]?.repair ? cls(totals[x.type].repair, x.required) : 'text-white/25'}>{totals[x.type]?.repair || '–'}</span>,
+                  <span className={rep ? cls(rep, req) : 'text-white/25'}>{rep || '–'}</span>],
+                ['txk.matrix.plombirTotal', (x) => <span className={cls(totals[x.type]?.plombir || 0, x.required)}>{totals[x.type]?.plombir || 0}</span>,
+                  <span className={cls(plo, req)}>{plo}</span>],
+                ['txk.matrix.closedTotal', (x) => <span className="text-emerald-400">{x.done || ''}</span>, <span className="text-emerald-400">{dn || ''}</span>],
+              ];
+            })().map(([label, render, total], i) => (
               <tr key={label} className={i === 0 ? 'border-t-2 border-white/20' : ''}>
                 <td className="sticky left-0 z-30 bg-slate-900 border-r border-white/10 px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] leading-tight font-semibold text-white/60 whitespace-normal sm:whitespace-nowrap">{t(label)}</td>
                 {types.map((x) => <td key={x.type} className={`border border-white/5 py-1 text-center text-xs font-bold ${hoverCol === x.type ? 'mx-colhi' : 'bg-slate-900'}`}>{render(x)}</td>)}
+                <td className={`${totalCell} z-30 py-1 text-xs font-bold`}>{total}</td>
               </tr>
             ))}
           </tfoot>
